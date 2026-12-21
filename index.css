@@ -1581,3 +1581,21 @@ input:checked + .slider:before {
     from { opacity: 1; }
     to { opacity: 0.2; }
 }
+
+/* ---------- Pixel stage (scene/stage.js draws the lit scene on a canvas) ---------- */
+#pixel-stage {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 0;
+    display: none;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+.adventure-stage.pixel-on #pixel-stage { display: block; }
+.adventure-stage.pixel-on .parallax-bg,
+.adventure-stage.pixel-on .ruin-pillar,
+.adventure-stage.pixel-on .stone-path,
+.adventure-stage.pixel-on .fireflies,
+.adventure-stage.pixel-on .explorer .sprite { visibility: hidden; }
+.adventure-stage.pixel-on .monster { background: none !important; }

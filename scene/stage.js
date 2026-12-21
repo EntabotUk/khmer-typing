@@ -1,0 +1,193 @@
+// Pixel-art stage: draws the game scene (backgrounds, light, the explorer and the enemies) with the bundled
+// pixelcore engine (scene/engine, MIT). The game logic in app.js is untouched: it keeps moving its DOM elements,
+// and this module reads them every frame and draws the lit pixel version on a canvas behind them.
+//
+//   what it reads             what it draws
+//   .adventure-stage          the theme (theme-temple / theme-lake / jungle) and --world-x (how far the world scrolled)
+//   #explorer                 the hero: where it stands, and its action class (running, jump, stomp, smash, wobble)
+//   .monster (shown ones)     one enemy per element, of the kind its class names, fading and falling when it crumbles
+//
+// The frame is VIEW_W x VIEW_H px shown at 2x, anchored to the bottom left of the stage: when the stage is shorter
+// than 2 x VIEW_H, the top (sky / ceiling) is cut, never the floor or the characters.
+
+import {
+  createApp, createVirtualInput, blockoutScene, bakeScene, buildPalette, registerPalette, hexToLinear, rampFrom,
+  createBiped, cycle, areasFromEmitters, mixRamps, setFrame,
+} from './engine/pixelcore.js';
+import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
+import { createEnemies, ENEMY_RAMPS } from './enemies.js';
+
+export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
+setFrame(VIEW_W, VIEW_H);
+/** world px the background repeats over: the camera wraps by it, so the scene never ends */
+export const PERIOD = 512;
+const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
+
+const PLANS = { temple: templePlan(VIEW_W, VIEW_H, PERIOD) };
+const LIT = { temple: () => templeLitRamps(mixRamps) };
+
+// ---- the explorer ------------------------------------------------------------------------------------------------
+const SKIN = rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6);
+const SHIRT = rampFrom([0x2e2a1a, 0x5e5636, 0x948a5c, 0xc8bc88, 0xece2b8], 6);   // khaki
+const PANTS = rampFrom([0x140e0a, 0x34261a, 0x5a422c, 0x7e5e3e], 5);
+const HAIR = rampFrom([0x0e0a0a, 0x2a1c18, 0x4c3428], 4);
+const HAT = rampFrom([0x1a100a, 0x3c2614, 0x5e3e20, 0x7e5a30], 5);
+const OUTLINE = 0x0a0806;
+
+function createExplorer() {
+  const R = createBiped({
+    H: 30, head: 0.32, skin: SKIN, top: SHIRT, legs: PANTS, hair: HAIR, brow: HAIR[0], outline: OUTLINE,
+    belt: true, face: true, name: 'explorer', sleeve: 'short',
+    parts: { hat: { ramp: HAT, layer: 'head' } },
+    add(fig, J, layer) {
+      if (layer === 'head') {   // a brimmed explorer's hat
+        fig.ellipse(J.headU, J.headV + J.headR * 0.55, J.headR * 1.7, J.headR * 0.28, R.part.hat);
+        fig.ellipse(J.headU, J.headV + J.headR * 0.85, J.headR * 0.95, J.headR * 0.55, R.part.hat);
+      }
+    },
+  });
+  return R;
+}
+
+// ---- reading the DOM -----------------------------------------------------------------------------------------------
+const stageEl = document.querySelector('.adventure-stage');
+const explorerEl = document.getElementById('explorer');
+
+const FORCED = new URLSearchParams(location.search).get('pxtheme');   // dev: show one theme whatever the lesson
+function themeOf() {
+  if (FORCED) return FORCED;
+  if (stageEl.classList.contains('theme-temple')) return 'temple';
+  if (stageEl.classList.contains('theme-lake')) return 'lake';
+  return 'jungle';
+}
+
+const canvas = document.createElement('canvas');
+canvas.id = 'pixel-stage';
+canvas.width = VIEW_W * SCALE; canvas.height = VIEW_H * SCALE;
+canvas.style.width = `${VIEW_W * SCALE}px`; canvas.style.height = `${VIEW_H * SCALE}px`;
+stageEl.prepend(canvas);
+
+/** the world scroll the game set, in frame px */
+function worldX() {
+  const v = parseFloat(stageEl.style.getPropertyValue('--world-x')) || 0;
+  return v / SCALE;
+}
+
+// ---- one scene per theme ------------------------------------------------------------------------------------------
+const built = {};
+const PERF = { render: 0, frames: 0 };
+function buildTheme(name) {
+  if (built[name]) return built[name];
+  const plan = PLANS[name];
+  const t0 = performance.now();
+  const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
+  registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS, ...(LIT[name] ? LIT[name]() : [])] }));
+  const baked = bakeScene({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed });
+  const areas = [];
+  for (const l of baked.layers) {
+    if (l.name === 'sky' || areas.length >= 8) continue;
+    const def = B.stack.layers.find((d) => d.name === l.name), par = def ? def.parallax : 1;
+    const p = typeof par === 'number' ? par : par[0];
+    // areasFromEmitters with parallax 1 gives layer px; the composite places an area at pt - homeCam·(1 - p), with
+    // homeCam = clamp(pt - view/2, 0, camera travel): invert that for x (the scene does not scroll in y)
+    for (const a of areasFromEmitters(l, { parallax: [1, 1], view: [VIEW_W, VIEW_H], max: 8 - areas.length, minEmis: 100, shape: 'pool', spread: 8, gain: 2.2, falloff: 0.35, onMaterial: 0.9 })) {
+      const half = VIEW_W / 2;
+      if (a.x > half) {
+        const homed = (a.x - half * (1 - p)) / p;   // pt - (pt - half)(1 - p) = L
+        a.x = homed - half <= PERIOD ? homed : a.x + PERIOD * (1 - p);   // past the travel: homeCam = PERIOD
+      }
+      areas.push(a);
+    }
+  }
+  const env = B.stack.apply({ ...B.env, palette: name, areas, areaGlow: { wobble: 0 }, bloom: { halo: 0 }, lights: { dither: 0.02 } });
+  const lamps = B.lamps.map((l) => ({ ...l, lin: hexToLinear(l.color), p: B.stack.planes.find((p) => p.name === l.layer)?.parallax ?? 1 }));
+  console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms`);
+  built[name] = { B, baked, env, lamps, theme: name === 'temple' ? TEMPLE : null };
+  return built[name];
+}
+
+function sceneFor(name) {
+  return (app) => {
+    const T = buildTheme(name);
+    const hero = createExplorer();
+    const enemies = createEnemies(stageEl);
+    const camera = { x: 0, y: 0 };
+    let camX = 0, t = 0;
+    return {
+      camera,
+      enter() {
+        app.renderer.setEnvironment(T.env);
+        app.renderer.preloadPalette(name);
+        app.setLayers(T.baked);
+      },
+      update(dt) {
+        t += dt;
+        // ease toward the game's scroll (the CSS used a 0.45 s ease-out), wrapped by the period
+        const target = worldX();
+        let d = target - camX;
+        if (Math.abs(d) > PERIOD * 4) { camX = target; d = 0; }
+        camX += d * Math.min(1, dt * 9);
+        camera.x = Math.round(((camX % PERIOD) + PERIOD) % PERIOD);
+      },
+      render(r) {
+        const tr0 = performance.now();
+        const cr = canvas.getBoundingClientRect();
+        const toFrame = (rect) => ({ x: (rect.left + rect.width / 2 - cr.left) / SCALE, y: (rect.bottom - cr.top) / SCALE });
+
+        // the explorer
+        const er = explorerEl.getBoundingClientRect(), e = toFrame(er), cls = explorerEl.classList;
+        const p = hero.pose;
+        const moving = cls.contains('running');
+        p.legs = moving ? 'walk' : 'stand';
+        p.stride = cycle(t, 0.5, 1);
+        p.lean = cls.contains('wobble') ? Math.sin(t * 30) * 0.15 : moving ? 0.08 : 0;
+        p.bow = cls.contains('smash') ? 0.5 : cls.contains('attack') ? 0.25 : 0;
+        p.turn = 1;
+        p.breath = Math.sin(t * 2.2);
+        p.blink = (t % 3.7) < 0.12 ? 1 : 0;
+        hero.build();
+        const hx = Math.round(e.x) + camera.x, hy = Math.min(FLOOR_Y, Math.round(e.y) - 0);
+        hero.draw(r, hx, hy);
+        // a soft warm light that goes with the explorer, so the hero always reads
+        r.addLight({ x: hx + 4, y: hy - 22, color: hexToLinear(0xffe0b0), intensity: 0.7, radius: 60, kind: 'point', soft: true, important: true });
+
+        // the enemies
+        enemies.draw(r, t, camera.x, toFrame);
+        PERF.render += performance.now() - tr0; PERF.frames++;
+      },
+    };
+  };
+}
+
+// start after the game has drawn and settled, so the engine's set-up never delays the first screen
+await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 300)));
+const T0 = performance.now();
+let app = null;
+try {
+  app = await createApp({
+    canvas, width: VIEW_W, height: VIEW_H, seed: 7,
+    scenes: { temple: sceneFor('temple') },
+    initial: 'temple',
+    input: createVirtualInput(['none']),
+    rendererOptions: { depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false },
+  });
+} catch (err) {
+  // no WebGL2 (or the engine failed): the game keeps its old CSS scene
+  console.warn('[pixel-stage] off:', err);
+  canvas.remove();
+}
+
+if (app) {
+  let current = 'temple';
+  const sync = () => {
+    const theme = themeOf();
+    const on = !!PLANS[theme];
+    stageEl.classList.toggle('pixel-on', on);
+    if (on && theme !== current) { app.switchTo(theme); current = theme; }
+    requestAnimationFrame(sync);
+  };
+  app.start();
+  sync();
+  console.info(`[pixel-stage] ready in ${Math.round(performance.now() - T0)} ms`);
+}
+window.pixelStage = { app, built, PERF, readyMs: performance.now() - T0 };
