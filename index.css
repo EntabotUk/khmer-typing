@@ -235,9 +235,11 @@ body {
 
 /* --- Adventure Stage Arena --- */
 .adventure-stage {
+    /* Grows up to 300px on roomy screens and shrinks on small ones. Characters and
+       the floor sit at the bottom, so shrinking only trims sky from the top. */
     flex: 1 1 auto;
     min-height: 150px;
-    max-height: 240px;
+    max-height: 300px;
     position: relative;
     border-radius: 8px;
     border: 2px solid var(--stone-border);
@@ -631,7 +633,7 @@ body {
 /* Monster floating word label */
 .monster-label {
     position: absolute;
-    top: -45px;
+    top: -40px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(9, 16, 13, 0.95);
@@ -1022,13 +1024,12 @@ body {
     .key-top-right.purple { top: 3px; right: 4px; }
     .key-bottom-right.purple { bottom: 2px; right: 4px; }
     .typing-text-display { font-size: 1.6rem; }
-    .adventure-stage { height: 160px; }
 }
 
 @media (max-height: 850px) {
     :root {
-        --key-w: 60px;
-        --key-h: 60px;
+        --key-w: 56px;
+        --key-h: 56px;
         --key-font-top-left: 0.8rem;
         --key-font-bottom-left: 0.95rem;
         --key-font-top-right: 1.1rem;
@@ -1051,11 +1052,15 @@ body {
         font-size: 1.2rem;
     }
     .prompt-slab {
-        padding: 15px;
-        min-height: 80px;
+        padding: 12px;
+        min-height: 70px;
     }
     .typing-text-display {
         font-size: 1.8rem;
+    }
+    .keyboard-container {
+        padding: 10px;
+        gap: 6px;
     }
 }
 
@@ -1075,8 +1080,7 @@ body {
     .key-top-right.purple { top: 3px; right: 4px; }
     .key-bottom-right.purple { bottom: 2px; right: 4px; }
     .adventure-stage {
-        min-height: 100px;
-        max-height: 140px;
+        min-height: 145px; /* never cut the target labels above the robots */
     }
     .prompt-slab {
         padding: 8px;
@@ -1098,6 +1102,30 @@ body {
     .keyboard-row {
         gap: 4px;
     }
+}
+
+/* Very short screens (small laptops, zoomed browsers): squeeze the panels so the
+   game scene can keep its characters whole and the keyboard stays on screen */
+@media (max-height: 680px) {
+    :root {
+        --key-w: 42px;
+        --key-h: 40px;
+        --key-font-top-left: 0.6rem;
+        --key-font-bottom-left: 0.7rem;
+        --key-font-top-right: 0.8rem;
+        --key-font-bottom-right: 1.05rem;
+        --key-label-font-size: 0.7rem;
+        --purple-sub-size: 0.75rem;
+    }
+    .game-wrapper { padding: 6px; gap: 4px; }
+    .stat-box { padding: 3px 8px; }
+    .stat-label { font-size: 0.65rem; margin-bottom: 0; }
+    .stat-value { font-size: 1rem; }
+    .control-panel { padding: 4px 10px; }
+    .prompt-slab { padding: 6px; min-height: 48px; }
+    .typing-text-display { font-size: 1.2rem; }
+    .keyboard-container { padding: 6px; gap: 3px; }
+    .keyboard-row { gap: 3px; }
 }
 
 /* --- Pause Screen Overlay --- */
