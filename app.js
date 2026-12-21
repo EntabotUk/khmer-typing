@@ -419,6 +419,7 @@ class TypingAdventureGame {
     }
 
     restartStats() {
+        this.endlessScene = -1; // Endless starts in the jungle again
         this.score = 0;
         this.correctCharsTyped = 0;
         this.totalCharsTyped = 0;
@@ -713,24 +714,104 @@ class TypingAdventureGame {
         }
         this.textCodepoints = parsed;
 
-        // Update monster display label
-        let monsterLabel = text.replace(/\u200B/g, ' ');
-        if (monsterLabel.length > 12) {
-            monsterLabel = monsterLabel.substring(0, 10) + '...';
-        }
+        // The single labelled golem is no longer used: letter lessons spawn their own
+        // targets, and word lessons line up one enemy per word under the text strip
+        this.dom.monster.style.display = 'none';
+        this.typoAtIndex = -1;
 
-        if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
-            this.dom.monster.style.display = 'none'; // hide monster for basic linear progression
-        } else {
-            this.dom.monster.style.display = '';
-            this.dom.monsterText.innerText = monsterLabel;
-            this.dom.monster.className = 'monster';
-        }
-
+        this.applySceneTheme();
         this.renderPromptSlab();
         this.spawnStaticObstacles();
+        this.spawnWordEnemies();
         this.updateNextCharacterHint();
         this.updateStatsDisplay();
+    }
+
+    isWordLesson() {
+        return ['words', 'sentences', 'endless'].includes(this.currentLesson);
+    }
+
+    // Separators between words in the text to type
+    isWordSeparator(c) {
+        return c === undefined || /^[\u200B\s।॥។៕៖?!,()]$/.test(c);
+    }
+
+    // Each word lesson has its own scene: Common Words in temple ruins, Paragraphs under
+    // the lake, and Endless changes scene with every new line of words
+    applySceneTheme() {
+        let theme = 'jungle';
+        if (this.currentLesson === 'words') theme = 'temple';
+        else if (this.currentLesson === 'sentences') theme = 'lake';
+        else if (this.currentLesson === 'endless') {
+            const cycle = ['jungle', 'temple', 'lake'];
+            this.endlessScene = ((this.endlessScene ?? -1) + 1) % cycle.length;
+            theme = cycle[this.endlessScene];
+        }
+        const stage = this.dom.explorer.parentElement;
+        stage.classList.remove('theme-jungle', 'theme-temple', 'theme-lake');
+        stage.classList.add('theme-' + theme);
+        this.sceneTheme = theme;
+    }
+
+    // Word lessons: one enemy per word waits in a row ahead of the explorer.
+    // The front one is defeated each time a whole word is typed.
+    spawnWordEnemies() {
+        (this.wordEnemies || []).forEach(o => o.el.remove());
+        this.wordEnemies = [];
+        if (!this.isWordLesson()) return;
+
+        let words = 0;
+        for (let i = 0; i < this.textCodepoints.length; i++) {
+            if (!this.isWordSeparator(this.textCodepoints[i]) && this.isWordSeparator(this.textCodepoints[i - 1])) words++;
+        }
+
+        const kinds = {
+            jungle: ['robot-sentinel', 'golem', 'cyber-crate'],
+            temple: ['bat', 'golem', 'bat', 'cyber-crate'],
+            lake: ['fish', 'crab', 'jelly']
+        }[this.sceneTheme] || ['robot-sentinel', 'golem', 'cyber-crate'];
+        const stage = this.dom.explorer.parentElement;
+        for (let i = 0; i < words; i++) {
+            const el = document.createElement('div');
+            const kind = kinds[i % kinds.length];
+            // Golems are the stone guardians in every scene; others use their own sprite
+            el.className = 'monster word-enemy' + (kind === 'golem' ? '' : ' ' + kind);
+            el.style.right = 'auto';
+            const x = 230 + i * 110;
+            el.style.left = `${x}px`;
+            if (x > stage.offsetWidth - 152) el.style.opacity = '0'; // waits off to the right
+            stage.appendChild(el);
+            this.wordEnemies.push({ el, x, kind });
+        }
+        this.updateWordEnemyVisibility();
+    }
+
+    updateWordEnemyVisibility() {
+        const rightLimit = this.dom.explorer.parentElement.offsetWidth - 80 - 72;
+        this.wordEnemies.forEach(o => { o.el.style.opacity = o.x <= rightLimit ? '' : '0'; });
+    }
+
+    // Called after each correct key in a word lesson
+    advanceWordEnemies() {
+        const justTyped = this.textCodepoints[this.typedIndex - 1];
+        const wordDone = !this.isWordSeparator(justTyped) && this.isWordSeparator(this.textCodepoints[this.typedIndex]);
+        if (!wordDone || !this.wordEnemies.length) return false;
+
+        const front = this.wordEnemies.shift();
+        front.el.classList.add('crumble');
+        setTimeout(() => front.el.remove(), 500);
+        this.triggerExplorerAction(['cyber-crate', 'crab'].includes(front.kind) ? 'smash' : 'stomp');
+        this.spawnCoin(front.x);
+
+        const step = 110;
+        this.wordEnemies.forEach(o => {
+            o.x -= step;
+            o.el.style.transition = 'left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease';
+            o.el.style.left = `${o.x}px`;
+        });
+        this.updateWordEnemyVisibility();
+        this.advanceWorld(step);
+        return true;
     }
 
     spawnStaticObstacles() {
@@ -973,7 +1054,7 @@ class TypingAdventureGame {
             if (i < this.typedIndex) {
                 classStr = "char-correct";
             } else if (i === this.typedIndex) {
-                classStr = "char-current";
+                classStr = i === this.typoAtIndex ? "char-current char-error" : "char-current";
             } else {
                 classStr = "char-future";
             }
@@ -992,6 +1073,16 @@ class TypingAdventureGame {
 
         // Conditionally hide the slab for Lesson 1 & 2
         const slabContainer = this.dom.typingText.parentElement;
+
+        // Word lessons: the text runs as a strip across the top of the scene
+        const stage = this.dom.explorer.parentElement;
+        if (this.isWordLesson() && slabContainer.parentElement !== stage) {
+            stage.appendChild(slabContainer);
+            slabContainer.classList.add('scene-strip');
+        } else if (!this.isWordLesson() && slabContainer.parentElement === stage) {
+            stage.after(slabContainer);
+            slabContainer.classList.remove('scene-strip');
+        }
         
         // Remove existing tutorial text if any
         const existingTutorial = slabContainer.querySelector('.tutorial-text');
@@ -1553,6 +1644,8 @@ class TypingAdventureGame {
             } else {
                 this.triggerExplorerAction('attack');
             }
+        } else if (this.advanceWordEnemies()) {
+            // A whole word typed: the front enemy is defeated and the explorer moves on
         } else {
             // Jump Explorer on typing vowels/combining signs, jump/attack on consonants
             const char = this.textCodepoints[this.typedIndex - 1];
@@ -1562,7 +1655,6 @@ class TypingAdventureGame {
                 this.triggerExplorerAction('jump');
             }
             this.spawnCoin(this.dom.explorer.offsetLeft + 30);
-            this.advanceWorld(40);
         }
 
         const isIsolatedTargetMode = ['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson);
@@ -1618,6 +1710,11 @@ class TypingAdventureGame {
 
     processIncorrectKeystroke() {
         this.wordHasMistake = true;
+        if (this.isWordLesson()) {
+            // Show the letter that was missed in red until it is typed correctly
+            this.typoAtIndex = this.typedIndex;
+            this.renderPromptSlab();
+        }
         // ALWAYS increment errors and penalize score immediately for all lessons
         this.errorsCount++;
         this.incorrectKeyPressCount++; 

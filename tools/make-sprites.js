@@ -423,4 +423,288 @@ sheet('sad-face', [[
     sheet('pillar', [rows], { d: '#141b17', S: '#2f3e36', s: '#1f2a24', M: '#43a047', C: '#3a4a40', c: '#27332c' });
 })();
 
+// ================================================================ Themed scenes
+// Lesson 5 is set inside temple ruins, lesson 6 under the Tonle Sap lake, and the
+// endless lesson rotates through jungle, temple and lake.
+
+// Pad hand-drawn rows to a fixed width so small slips don't break the sheet
+const fit = (rows, w = 16, h = 16) => {
+    const out = rows.map(r => r.padEnd(w, '.').slice(0, w));
+    while (out.length < h) out.push('.'.repeat(w));
+    return out.slice(0, h);
+};
+
+// ---------------------------------------------------------------- Bat (2 frames: wings up, down)
+sheet('bat', [fit([
+    '................',
+    '................',
+    '.P............P.',
+    '.PP..........PP.',
+    '.PPP........PPP.',
+    '.PPPP..DD..PPPP.',
+    '.PPPPPDDDDPPPPP.',
+    '..PPPDRDDRDPPP..',
+    '...ppDDDDDDpp...',
+    '.....DWDDWD.....',
+    '......DDDD......',
+    '.......DD.......'
+]), fit([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......DD.......',
+    '......DDDD......',
+    '.....DRDDRD.....',
+    '..ppPDDDDDDPpp..',
+    '.PPPPDWDDWDPPPP.',
+    'PPPP..DDDD..PPPP',
+    'PPP....DD....PPP',
+    'PP............PP'
+])], { D: '#1a1022', P: '#5e3a78', p: '#3b2350', R: '#ff1744', W: '#ffffff' });
+
+// ---------------------------------------------------------------- Fish (2 frames: tail flick)
+sheet('fish', [fit([
+    '................',
+    '................',
+    '................',
+    '.......FF.......',
+    '.....ooooooo....',
+    '...ooOOOOOOOo..F',
+    '..oOWEOOYOOOOoFF',
+    '.oOOEEOOYOOOOOFF',
+    '.oOOOOOOYOOOOoFF',
+    '..oOOOOOOOOOo..F',
+    '...ooOOOOOoo....',
+    '.....oooooo.....',
+    '.......FF.......'
+]), fit([
+    '................',
+    '................',
+    '................',
+    '.......FF.......',
+    '.....ooooooo....',
+    '...ooOOOOOOOo...',
+    '..oOWEOOYOOOOo.F',
+    '.oOOEEOOYOOOOOFF',
+    '.oOOOOOOYOOOOoFF',
+    '..oOOOOOOOOOoFFF',
+    '...ooOOOOOoo..FF',
+    '.....oooooo.....',
+    '.......FF.......'
+])], { O: '#ffa726', o: '#e65100', Y: '#fff3b0', E: '#111111', W: '#ffffff', F: '#ff7043' });
+
+// ---------------------------------------------------------------- Crab (2 frames: claws snap)
+sheet('crab', [fit([
+    '................',
+    '................',
+    '................',
+    '..RR........RR..',
+    '.RrRR......RRrR.',
+    '.RRR........RRR.',
+    '..R..........R..',
+    '..R..W....W..R..',
+    '..RR.E....E.RR..',
+    '...RRRRRRRRRR...',
+    '..RRRRRRRRRRRR..',
+    '.RRrRRRRRRRRrRR.',
+    '..RRRRRRRRRRRR..',
+    '...rRrRrrRrRr...',
+    '..r.r.r..r.r.r..',
+    '.r..r......r..r.'
+]), fit([
+    '................',
+    '................',
+    '.RR..........RR.',
+    'RrR..........RrR',
+    'RR............RR',
+    '.RRR........RRR.',
+    '..R..........R..',
+    '..R..W....W..R..',
+    '..RR.E....E.RR..',
+    '...RRRRRRRRRR...',
+    '..RRRRRRRRRRRR..',
+    '.RRrRRRRRRRRrRR.',
+    '..RRRRRRRRRRRR..',
+    '...rRrRrrRrRr...',
+    '.r..r.r..r.r..r.',
+    '..r..r....r..r..'
+])], { R: '#e53935', r: '#8e1b1b', W: '#ffffff', E: '#111111' });
+
+// ---------------------------------------------------------------- Jellyfish (2 frames: tentacles sway)
+const jellyTop = [
+    '................',
+    '.....JJJJJJ.....',
+    '...JJjJJJJJJJ...',
+    '..JJjJJJJJJJJJ..',
+    '..JJJJJJJJJJJJ..',
+    '..JJWEJJJJWEJJ..',
+    '..JJJJJJJJJJJJ..',
+    '..KKKKKKKKKKKK..'
+];
+sheet('jelly', [fit([...jellyTop,
+    '...K..K..K..K...',
+    '..K..K..K..K....',
+    '...K..K..K..K...',
+    '..K..K..K..K....',
+    '...K..K..K..K...',
+    '....K..K..K..K..'
+]), fit([...jellyTop,
+    '...K..K..K..K...',
+    '....K..K..K..K..',
+    '...K..K..K..K...',
+    '....K..K..K..K..',
+    '...K..K..K..K...',
+    '..K..K..K..K....'
+])], { J: '#f48fb1', j: '#fce4ec', K: '#ce93d8', W: '#ffffff', E: '#311b2e' });
+
+// ---------------------------------------------------------------- Temple interior backgrounds
+// Back wall: sandstone blocks with Angkor-style balustered windows
+(() => {
+    const W = 256, H = 60;
+    const rects = [];
+    const stone = '#3a2e24', light = '#4a3b2e', mortar = '#211912', dark = '#0d0907', baluster = '#5a4836';
+    rects.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${stone}"/>`);
+    for (let y = 0; y < H; y += 6) {
+        rects.push(`<rect x="0" y="${y}" width="${W}" height="1" fill="${mortar}"/>`);
+        const off = (y / 6) % 2 ? 8 : 0;
+        for (let x = off; x < W; x += 16) {
+            rects.push(`<rect x="${x}" y="${y}" width="1" height="6" fill="${mortar}"/>`);
+            rects.push(`<rect x="${x + 1}" y="${y + 1}" width="14" height="1" fill="${light}"/>`);
+        }
+    }
+    // Windows with round balusters, as in Angkor galleries
+    for (let wx = 20; wx < W; wx += 64) {
+        rects.push(`<rect x="${wx - 2}" y="10" width="28" height="30" fill="${mortar}"/>`);
+        rects.push(`<rect x="${wx}" y="12" width="24" height="26" fill="${dark}"/>`);
+        for (let bx = wx + 2; bx < wx + 24; bx += 5) {
+            rects.push(`<rect x="${bx}" y="12" width="2" height="26" fill="${baluster}"/>`);
+            for (let by = 14; by < 38; by += 4) rects.push(`<rect x="${bx - 1}" y="${by}" width="4" height="1" fill="${baluster}"/>`);
+        }
+    }
+    write('bg-temple-wall', W, H, rects.join(''));
+})();
+
+// Columns with carved capitals and wall torches between them
+(() => {
+    const W = 256, H = 48;
+    const rects = [];
+    const col = '#2b211a', edge = '#45372b', flame = '#ff9800', flameHot = '#ffeb3b';
+    for (let cx = 0; cx < W; cx += 64) {
+        rects.push(`<rect x="${cx + 4}" y="4" width="10" height="${H - 4}" fill="${col}"/>`);
+        rects.push(`<rect x="${cx + 4}" y="4" width="2" height="${H - 4}" fill="${edge}"/>`);
+        rects.push(`<rect x="${cx + 2}" y="2" width="14" height="3" fill="${edge}"/>`);
+        rects.push(`<rect x="${cx + 2}" y="${H - 3}" width="14" height="3" fill="${edge}"/>`);
+        // Torch on the wall half-way between columns
+        const tx = cx + 40;
+        rects.push(`<rect x="${tx}" y="20" width="2" height="6" fill="#5d4037"/>`);
+        rects.push(`<rect x="${tx - 1}" y="17" width="4" height="3" fill="${flame}"/>`);
+        rects.push(`<rect x="${tx}" y="15" width="2" height="3" fill="${flameHot}"/>`);
+    }
+    write('bg-temple-columns', W, H, rects.join(''));
+})();
+
+// Rubble: fallen blocks along the floor
+(() => {
+    const W = 256, H = 56, r = rng(5);
+    const rects = [];
+    for (let i = 0; i < 10; i++) {
+        const x = Math.floor(i * 26 + r() * 10), w = 6 + Math.floor(r() * 8), h = 3 + Math.floor(r() * 5);
+        rects.push(`<rect x="${x}" y="${H - h}" width="${w}" height="${h}" fill="#2a2019"/>`);
+        rects.push(`<rect x="${x}" y="${H - h}" width="${w}" height="1" fill="#3f3226"/>`);
+    }
+    write('bg-temple-rubble', W, H, rects.join(''));
+})();
+
+// Ceiling with tree roots pushing through, as in jungle-swallowed temples
+(() => {
+    const W = 256, H = 40, r = rng(42);
+    const rects = [];
+    rects.push(`<rect x="0" y="0" width="${W}" height="5" fill="#1a130e"/>`);
+    rects.push(`<rect x="0" y="5" width="${W}" height="1" fill="#3a2e24"/>`);
+    for (let x = 3; x < W; x += 10 + Math.floor(r() * 14)) {
+        let cx = x;
+        const len = 6 + Math.floor(r() * 26);
+        for (let y = 5; y < len; y++) {
+            if (r() < 0.25) cx += r() < 0.5 ? -1 : 1;
+            rects.push(`<rect x="${cx}" y="${y}" width="${y < 10 ? 2 : 1}" height="1" fill="#4e3a26"/>`);
+        }
+    }
+    write('bg-temple-roots', W, H, rects.join(''));
+})();
+
+// ---------------------------------------------------------------- Underwater backgrounds
+// Light rays and bubbles
+(() => {
+    const W = 256, H = 60, r = rng(11);
+    const rects = [];
+    for (let i = 0; i < 6; i++) {
+        const x0 = 10 + i * 44;
+        for (let y = 0; y < H; y++) {
+            rects.push(`<rect x="${x0 + Math.floor(y / 3)}" y="${y}" width="6" height="1" fill="#4fc3f7" fill-opacity="0.07"/>`);
+        }
+    }
+    for (let i = 0; i < 30; i++) {
+        const x = Math.floor(r() * W), y = Math.floor(r() * H);
+        rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="#b3e5fc" fill-opacity="0.6"/>`);
+    }
+    write('bg-lake-light', W, H, rects.join(''));
+})();
+
+// Distant rocks
+(() => {
+    const W = 256, H = 48, r = rng(3);
+    const rects = [];
+    for (let i = 0; i < 7; i++) {
+        const cx = Math.floor(i * 38 + r() * 10), h = 10 + Math.floor(r() * 22), w = 18 + Math.floor(r() * 16);
+        for (let y = 0; y < h; y++) {
+            const ww = Math.max(2, Math.floor(w * Math.sqrt(1 - (y / h) * (y / h))));
+            rects.push(`<rect x="${cx - Math.floor(ww / 2)}" y="${H - y - 1}" width="${ww}" height="1" fill="#0b2a3d"/>`);
+        }
+    }
+    write('bg-lake-rocks', W, H, rects.join(''));
+})();
+
+// Seaweed swaying up from the lake bed
+(() => {
+    const W = 256, H = 56, r = rng(17);
+    const rects = [];
+    for (let x = 2; x < W; x += 7 + Math.floor(r() * 9)) {
+        const len = 10 + Math.floor(r() * 36);
+        const c = r() < 0.5 ? '#1b5e20' : '#2e7d32';
+        for (let y = 0; y < len; y++) {
+            const sway = Math.round(Math.sin((y + x) / 4) * 1.2);
+            rects.push(`<rect x="${x + sway}" y="${H - y - 1}" width="2" height="1" fill="${c}"/>`);
+        }
+        rects.push(`<rect x="${x + 2}" y="${H - Math.floor(len / 2)}" width="2" height="1" fill="#66bb6a"/>`);
+    }
+    write('bg-lake-weed', W, H, rects.join(''));
+})();
+
+// Water surface seen from below
+(() => {
+    const W = 256, H = 40;
+    const rects = [];
+    rects.push(`<rect x="0" y="0" width="${W}" height="3" fill="#81d4fa" fill-opacity="0.5"/>`);
+    for (let x = 0; x < W; x += 2) {
+        const y = 3 + Math.round(Math.sin(x / 6) * 1.5 + 1.5);
+        rects.push(`<rect x="${x}" y="3" width="2" height="${y - 2}" fill="#4fc3f7" fill-opacity="0.35"/>`);
+    }
+    write('bg-lake-surface', W, H, rects.join(''));
+})();
+
+// Sandy lake bed
+sheet('floor-sand', [[
+    'YYYYYYYYYYYYYYYY',
+    'yyyYyyyyyYyyyyyy',
+    'SSSSsSSSSSSSsSSS',
+    'SsSSSSSSsSSSSSSS',
+    'SSSSSSsSSSSSSsSS',
+    'SSsSSSSSSSsSSSSS',
+    'SSSSSSSSSSSSSSsS',
+    'sSSSSsSSSSSSSSSS',
+    'SSSSSSSSsSSSSSSS'
+]], { Y: '#e6c77a', y: '#c9a85a', S: '#a88a4a', s: '#8a6f37' });
+
 console.log(`explorer frames: ${explorer.frames}`);

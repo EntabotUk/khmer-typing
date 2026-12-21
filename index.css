@@ -1417,3 +1417,104 @@ input:checked + .slider:before {
     opacity: 1;
     transform: translateY(0);
 }
+
+/* Word lessons: the text to type runs as a strip across the top of the scene,
+   with the enemies lined up on the floor below it */
+.prompt-slab.scene-strip {
+    position: absolute;
+    top: 10px;
+    left: 64px;
+    right: 64px;
+    min-height: 0;
+    padding: 6px 10px;
+    z-index: 15;
+    background: rgba(9, 16, 13, 0.92);
+    border: 3px solid var(--accent-gold);
+    border-radius: 0;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+}
+.prompt-slab.scene-strip .typing-text-display {
+    font-size: 1.6rem;
+}
+.prompt-slab.scene-strip .char-current {
+    outline: 3px solid var(--accent-gold);
+    outline-offset: 1px;
+    border-radius: 0;
+}
+.prompt-slab.scene-strip .char-error {
+    color: var(--error-red);
+    outline-color: var(--error-red);
+    background-color: rgba(255, 56, 56, 0.2);
+}
+.monster.word-enemy {
+    z-index: 8;
+    transition: left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+}
+
+/* ---------- Themed scenes (word lessons) ---------- */
+.monster.bat   { background: url('assets/sprites/bat.svg')   0 0 / 128px 64px no-repeat; animation-duration: 0.4s; bottom: 52px; }
+.monster.fish  { background: url('assets/sprites/fish.svg')  0 0 / 128px 64px no-repeat; animation-duration: 0.6s; bottom: 44px; }
+.monster.crab  { background: url('assets/sprites/crab.svg')  0 0 / 128px 64px no-repeat; animation-duration: 0.7s; }
+.monster.jelly { background: url('assets/sprites/jelly.svg') 0 0 / 128px 64px no-repeat; animation-duration: 0.9s; bottom: 44px; }
+.monster.bat, .monster.fish, .monster.crab, .monster.jelly {
+    width: 64px;
+    height: 64px;
+    --frame-w: 64px;
+}
+.monster.bat.crumble, .monster.fish.crumble, .monster.crab.crumble, .monster.jelly.crumble {
+    animation: crumbleEffect 0.5s ease forwards;
+}
+
+/* Temple ruins */
+.adventure-stage.theme-temple {
+    background: linear-gradient(180deg, #1a130e 0%, #3a2e24 40%, #3a2e24 100%);
+}
+.theme-temple .layer-1 { background-image: url('assets/sprites/bg-temple-wall.svg'); background-position-y: bottom; height: auto; top: 0; bottom: 30px; }
+.theme-temple .layer-2 { background-image: url('assets/sprites/bg-temple-columns.svg'); }
+.theme-temple .layer-3 { background-image: url('assets/sprites/bg-temple-rubble.svg'); }
+.theme-temple .layer-4 { background-image: url('assets/sprites/bg-temple-roots.svg'); }
+.theme-temple .fireflies i {
+    background: #ffb74d;
+    box-shadow: 0 0 8px 3px rgba(255, 152, 0, 0.45);
+}
+
+/* Under the lake */
+.adventure-stage.theme-lake {
+    background: linear-gradient(180deg, #0d47a1 0%, #0b3c6e 45%, #062a4a 100%);
+}
+.theme-lake .layer-1 { background-image: url('assets/sprites/bg-lake-light.svg'); }
+.theme-lake .layer-2 { background-image: url('assets/sprites/bg-lake-rocks.svg'); }
+.theme-lake .layer-3 { background-image: url('assets/sprites/bg-lake-weed.svg'); }
+.theme-lake .layer-4 { background-image: url('assets/sprites/bg-lake-surface.svg'); }
+.theme-lake .stone-path { background-image: url('assets/sprites/floor-sand.svg'); }
+.theme-lake .ruin-pillar { opacity: 0.55; filter: hue-rotate(160deg); }
+/* The explorer swims: a gentle bob on top of the action animations */
+.theme-lake .explorer { bottom: 44px; }
+.theme-lake .explorer:not(.jump):not(.stomp):not(.smash):not(.wobble):not(.attack):not(.stumble) {
+    animation-name: swimBob;
+    animation-duration: 1.6s;
+    animation-timing-function: steps(4);
+    animation-iteration-count: infinite;
+}
+.theme-lake .explorer.jump, .theme-lake .explorer.stomp, .theme-lake .explorer.smash,
+.theme-lake .explorer.wobble, .theme-lake .explorer.attack {
+    translate: 0 -6px;
+}
+@keyframes swimBob {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -8px; }
+}
+/* Fireflies become rising bubbles */
+.theme-lake .fireflies i {
+    width: 6px;
+    height: 6px;
+    background: transparent;
+    border: 2px solid rgba(179, 229, 252, 0.8);
+    box-shadow: none;
+    animation: bubbleRise 3s steps(12) infinite;
+}
+@keyframes bubbleRise {
+    from { transform: translateY(60px); opacity: 0; }
+    20% { opacity: 1; }
+    to { transform: translateY(-120px); opacity: 0; }
+}
