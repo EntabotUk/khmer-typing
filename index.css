@@ -255,12 +255,14 @@ body {
     top: 0;
     background-repeat: repeat-x;
     background-size: 50% 100%;
+    /* The world only scrolls when the explorer advances (see advanceWorld in app.js) */
+    transition: background-position-x 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Sky layer: Clouds and light */
 .layer-1 {
     background-image: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.08) 0%, transparent 60%);
-    animation: scrollBg 60s linear infinite;
+    background-position-x: calc(var(--world-x, 0px) * -0.1);
 }
 
 /* Angkor Wat silhouette */
@@ -271,7 +273,7 @@ body {
     height: 180px;
     top: 30px;
     opacity: 0.55;
-    animation: scrollBg 30s linear infinite;
+    background-position-x: calc(var(--world-x, 0px) * -0.3);
 }
 
 /* Mid-ground Jungle Trees */
@@ -282,7 +284,7 @@ body {
     height: 220px;
     top: 0;
     opacity: 0.8;
-    animation: scrollBg 15s linear infinite;
+    background-position-x: calc(var(--world-x, 0px) * -0.6);
 }
 
 /* Hanging Vines & Ruins foreground */
@@ -292,7 +294,7 @@ body {
     background-size: 1000px 300px;
     height: 300px;
     opacity: 0.95;
-    animation: scrollBg 8s linear infinite;
+    background-position-x: calc(var(--world-x, 0px) * -0.9);
 }
 
 @keyframes scrollBg {
@@ -365,7 +367,8 @@ body {
     height: 100%;
     background-image: linear-gradient(90deg, transparent 96%, rgba(0,0,0,0.6) 96%);
     background-size: 60px 100%;
-    animation: scrollPath 4s linear infinite;
+    background-position-x: calc(var(--world-x, 0px) * -1);
+    transition: background-position-x 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes scrollPath {
@@ -385,7 +388,18 @@ body {
     background-repeat: no-repeat;
     z-index: 10;
     transform-origin: bottom center;
-    animation: runLoop 0.6s steps(4) infinite;
+    animation: idleBob 1.6s ease-in-out infinite;
+}
+
+/* Waiting for the next key: gentle breathing */
+@keyframes idleBob {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(0) scaleY(0.97); }
+}
+
+/* Advancing to the next target (defined before the action states so they win) */
+.explorer.running {
+    animation: runLoop 0.3s steps(4) infinite;
 }
 
 /* Torch flame overlay */
@@ -417,6 +431,87 @@ body {
     animation: jumpArc 0.6s ease-out;
 }
 
+/* Jump onto the robot in front and bounce off it */
+.explorer.stomp {
+    animation: stompJump 0.5s ease-out;
+}
+
+@keyframes stompJump {
+    0% { bottom: 30px; transform: translateX(0) scaleY(0.9); }
+    45% { bottom: 95px; transform: translateX(70px) rotate(8deg); }
+    65% { bottom: 85px; transform: translateX(80px) scaleY(0.8) scaleX(1.15); }
+    100% { bottom: 30px; transform: translateX(0) scaleY(1); }
+}
+
+/* Wrong key: a confused wobble, nothing attacks */
+.explorer.wobble {
+    animation: wobbleConfused 0.5s ease;
+}
+
+@keyframes wobbleConfused {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-10deg); }
+    40% { transform: rotate(8deg); }
+    60% { transform: rotate(-6deg); }
+    80% { transform: rotate(3deg); }
+}
+
+/* Sad face bubble over the explorer's head */
+.mood-bubble {
+    position: absolute;
+    left: 50%;
+    top: -34px;
+    transform: translateX(-50%);
+    font-size: 1.6rem;
+    line-height: 1;
+    pointer-events: none;
+    animation: moodPop 0.8s ease forwards;
+}
+
+@keyframes moodPop {
+    0% { opacity: 0; transform: translateX(-50%) scale(0.4); }
+    20% { opacity: 1; transform: translateX(-50%) scale(1.15); }
+    75% { opacity: 1; transform: translateX(-50%) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+}
+
+/* Coin reward that pops out of a cleared target */
+.coin-pop {
+    position: absolute;
+    bottom: 90px;
+    width: 26px;
+    height: 26px;
+    margin-left: 17px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff3b0 0%, #ffd000 45%, #c79100 100%);
+    border: 2px solid #8a6500;
+    box-shadow: 0 0 10px rgba(255, 208, 0, 0.7);
+    z-index: 14;
+    pointer-events: none;
+    animation: coinPop 0.7s ease-out forwards;
+}
+
+.coin-pop::after {
+    content: '+10';
+    position: absolute;
+    left: 50%;
+    top: -22px;
+    transform: translateX(-50%);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #ffd000;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes coinPop {
+    0% { transform: translateY(0) scaleX(1); opacity: 1; }
+    25% { transform: translateY(-30px) scaleX(0.2); }
+    50% { transform: translateY(-50px) scaleX(1); }
+    75% { transform: translateY(-58px) scaleX(0.2); opacity: 1; }
+    100% { transform: translateY(-62px) scaleX(1); opacity: 0; }
+}
+
 .explorer.attack {
     animation: attackStrike 0.4s ease;
 }
@@ -439,10 +534,10 @@ body {
 }
 
 @keyframes smashDown {
-    0% { bottom: 30px; transform: scaleY(1); }
-    30% { bottom: 60px; transform: scaleY(0.8) scaleX(1.2); }
-    60% { bottom: 30px; transform: scaleY(1.3) scaleX(0.7); }
-    100% { bottom: 30px; transform: scaleY(1); }
+    0% { bottom: 30px; transform: translateX(0) scaleY(1); }
+    30% { bottom: 60px; transform: translateX(45px) scaleY(0.8) scaleX(1.2); }
+    60% { bottom: 30px; transform: translateX(55px) scaleY(1.3) scaleX(0.7); }
+    100% { bottom: 30px; transform: translateX(0) scaleY(1); }
 }
 
 .explorer.stumble {

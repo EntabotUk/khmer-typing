@@ -741,7 +741,7 @@ class TypingAdventureGame {
         }
         this.activeObstacles = [];
 
-        const startX = 500; // Explorer's start + lead time
+        const startX = 260; // First target waits just in front of the explorer
         const gap = 150; // Horizontal distance padding between obstacles
 
         for (let i = 0; i < this.textCodepoints.length; i++) {
@@ -857,7 +857,7 @@ class TypingAdventureGame {
             return;
         }
 
-        const speed = 0.2; // 10x slower to match floor parallax
+        const speed = 0; // Targets wait for the player, like the 1992 Mario typing game
 
         // Move ONLY the active target
         if (this.activeObstacles.length > 0 && this.typedIndex < this.activeObstacles.length) {
@@ -1509,12 +1509,15 @@ class TypingAdventureGame {
                     if (target.type === 'gap' || target.type === 'spike') {
                         this.triggerExplorerAction('jump');
                     } else {
-                        this.triggerExplorerAction(target.type === 'sentinel' ? 'attack' : 'smash');
+                        this.triggerExplorerAction(target.type === 'sentinel' ? 'stomp' : 'smash');
                     }
+                    this.spawnCoin(target.x);
                 }
+                this.advanceWorld(150);
 
-                // Shift the remaining queue forward by 150px smoothly
-                for (let i = this.typedIndex; i < this.activeObstacles.length; i++) {
+                // Scroll the cleared target and the queue left by 150px, so the explorer
+                // seems to run past the cleared one to the next
+                for (let i = this.typedIndex - 1; i < this.activeObstacles.length; i++) {
                     const o = this.activeObstacles[i];
                     o.x -= 150;
                     o.el.style.transition = 'left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -1531,6 +1534,8 @@ class TypingAdventureGame {
             } else if (['ា', 'ិ', 'ី', 'ឹ', 'ឺ', 'ុ', 'ូ', 'ួ', 'ើ', 'ឿ', 'ៀ', 'េ', 'ែ', 'ៃ', 'ោ', 'ៅ', '្', '់', 'ំ', 'ះ'].includes(char)) {
                 this.triggerExplorerAction('jump');
             }
+            this.spawnCoin(this.dom.explorer.offsetLeft + 30);
+            this.advanceWorld(40);
         }
 
         const isIsolatedTargetMode = ['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson);
@@ -1592,15 +1597,11 @@ class TypingAdventureGame {
         this.score = Math.max(0, this.score - 5);
         this.updateStatsDisplay();
 
-        if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
-            // Trigger enemy charge instead of instant damage/bounce
-            if (this.activeObstacles && this.typedIndex < this.activeObstacles.length) {
-                const target = this.activeObstacles[this.typedIndex];
-                if (target && !target.isCharging && !target.isBouncing) {
-                    target.isCharging = true;
-                }
-            }
+        // Wrong key: the explorer wobbles and looks sad; the target just keeps waiting
+        this.triggerExplorerAction('wobble');
+        this.showMood('😟');
 
+        if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
             // Shake prompt slab for immediate visual feedback of typo
             this.dom.typingText.parentElement.classList.add('shake');
             setTimeout(() => {
@@ -1645,7 +1646,7 @@ class TypingAdventureGame {
     }
 
     triggerExplorerAction(action) {
-        this.dom.explorer.classList.remove('jump', 'attack', 'smash', 'stumble');
+        this.dom.explorer.classList.remove('jump', 'attack', 'smash', 'stumble', 'stomp', 'wobble');
         // Force reflow
         void this.dom.explorer.offsetWidth;
         this.dom.explorer.classList.add(action);
@@ -1657,18 +1658,49 @@ class TypingAdventureGame {
     }
 
     pauseRunnerAnimations() {
+        // The world only moves in advanceWorld(), so pausing just stops a run in progress
         this.isRunnerActive = false;
-        // Pause parallax scrolling by adding animation-play-state: paused
-        document.querySelectorAll('.parallax-bg, .stone-path').forEach(el => {
-            el.style.animationPlayState = 'paused';
-        });
+        this.dom.explorer.classList.remove('running');
     }
 
     resumeRunnerAnimations() {
         this.isRunnerActive = true;
-        document.querySelectorAll('.parallax-bg, .stone-path').forEach(el => {
-            el.style.animationPlayState = 'running';
-        });
+    }
+
+    // Scroll the world forward and play the run cycle, so the explorer looks like he
+    // runs to the next target. Called only on a correct key.
+    advanceWorld(distance) {
+        this.worldX = (this.worldX || 0) + distance;
+        this.dom.explorer.parentElement.style.setProperty('--world-x', `${this.worldX}px`);
+
+        this.dom.explorer.classList.add('running');
+        clearTimeout(this.runTimer);
+        this.runTimer = setTimeout(() => this.dom.explorer.classList.remove('running'), 450);
+    }
+
+    // Coin reward rising from a cleared target (x is a left position in the stage)
+    spawnCoin(x) {
+        const coin = document.createElement('div');
+        coin.className = 'coin-pop';
+        coin.style.left = `${x}px`;
+        const stage = this.dom.explorer.parentElement;
+        stage.appendChild(coin);
+        coin.addEventListener('animationend', () => coin.remove());
+        setTimeout(() => coin.remove(), 700);
+        // Fast typists (or a throttled background tab) must not pile up coins
+        const coins = stage.querySelectorAll('.coin-pop');
+        for (let i = 0; i < coins.length - 6; i++) coins[i].remove();
+    }
+
+    // Short-lived face bubble over the explorer's head
+    showMood(face) {
+        const old = this.dom.explorer.querySelector('.mood-bubble');
+        if (old) old.remove();
+        const bubble = document.createElement('div');
+        bubble.className = 'mood-bubble';
+        bubble.textContent = face;
+        this.dom.explorer.appendChild(bubble);
+        setTimeout(() => bubble.remove(), 800);
     }
 
     setVirtualShift(active) {
