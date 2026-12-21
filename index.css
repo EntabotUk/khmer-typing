@@ -633,7 +633,7 @@ body {
 /* Monster floating word label */
 .monster-label {
     position: absolute;
-    top: -40px;
+    bottom: calc(100% + 6px); /* always clear of the sprite, whatever the label's height */
     left: 50%;
     transform: translateX(-50%);
     background: rgba(9, 16, 13, 0.95);
