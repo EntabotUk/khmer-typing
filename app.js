@@ -742,11 +742,13 @@ class TypingAdventureGame {
         this.activeObstacles = [];
 
         const startX = 260; // First target waits just in front of the explorer
-        const gap = 150; // Horizontal distance padding between obstacles
+        const minGap = 150; // Distance between targets when their labels are short
+        const labelPadding = 24; // Space kept between two neighbouring labels
 
+        let xPos = startX;
+        let prevLabelWidth = 0;
         for (let i = 0; i < this.textCodepoints.length; i++) {
             const char = this.textCodepoints[i];
-            const xPos = startX + (i * gap);
 
             // Dynamic obstacle type assignment based on character type
             const jumpChars = ['័', '៍', '៏', '៌', '៖', 'ៈ', 'ៗ', '(', ')', '៕', 'រួ', 'ួ', '!'];
@@ -779,6 +781,12 @@ class TypingAdventureGame {
 
             if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
                 this.dom.explorer.parentElement.appendChild(el);
+
+                // Space targets by their label widths so long words never overlap
+                const labelWidth = label.offsetWidth;
+                if (i > 0) xPos += Math.max(minGap, (prevLabelWidth + labelWidth) / 2 + labelPadding);
+                prevLabelWidth = labelWidth;
+                el.style.left = `${xPos}px`;
             }
 
             let sequence = null;
@@ -843,12 +851,28 @@ class TypingAdventureGame {
                 sequence: sequence,
                 currentStrokeIndex: 0,
                 x: xPos,
+                width: el.offsetWidth,
                 el: el
             });
         }
 
+        this.updateObstacleVisibility();
+
         if (this.obstacleFrameId) cancelAnimationFrame(this.obstacleFrameId);
         this.obstacleFrameId = requestAnimationFrame(() => this.obstacleUpdateLoop());
+    }
+
+    // Only show targets whose label fits fully before the right pillar; the rest fade
+    // in as the explorer advances
+    updateObstacleVisibility() {
+        const stageWidth = this.dom.explorer.parentElement.offsetWidth;
+        const rightLimit = stageWidth - 80; // inner edge of the right pillar
+        this.activeObstacles.forEach(o => {
+            const label = o.el.querySelector('.monster-label');
+            const halfLabel = label ? label.offsetWidth / 2 : 0;
+            const rightEdge = o.x + (o.width || 64) / 2 + halfLabel;
+            o.el.style.opacity = rightEdge <= rightLimit ? '' : '0';
+        });
     }
 
     obstacleUpdateLoop() {
@@ -1513,16 +1537,19 @@ class TypingAdventureGame {
                     }
                     this.spawnCoin(target.x);
                 }
-                this.advanceWorld(150);
 
-                // Scroll the cleared target and the queue left by 150px, so the explorer
-                // seems to run past the cleared one to the next
+                // Scroll the cleared target and the queue left so the next target lands
+                // where the cleared one stood; the explorer seems to run past it
+                const next = this.activeObstacles[this.typedIndex];
+                const step = next && target ? next.x - target.x : 150;
                 for (let i = this.typedIndex - 1; i < this.activeObstacles.length; i++) {
                     const o = this.activeObstacles[i];
-                    o.x -= 150;
-                    o.el.style.transition = 'left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+                    o.x -= step;
+                    o.el.style.transition = 'left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease';
                     o.el.style.left = `${o.x}px`;
                 }
+                this.updateObstacleVisibility();
+                this.advanceWorld(step);
             } else {
                 this.triggerExplorerAction('attack');
             }
