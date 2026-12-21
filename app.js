@@ -1599,7 +1599,7 @@ class TypingAdventureGame {
 
         // Wrong key: the explorer wobbles and looks sad; the target just keeps waiting
         this.triggerExplorerAction('wobble');
-        this.showMood('😟');
+        this.showMood();
 
         if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
             // Shake prompt slab for immediate visual feedback of typo
@@ -1692,13 +1692,12 @@ class TypingAdventureGame {
         for (let i = 0; i < coins.length - 6; i++) coins[i].remove();
     }
 
-    // Short-lived face bubble over the explorer's head
-    showMood(face) {
+    // Short-lived sad face bubble over the explorer's head (pixel sprite, see .mood-bubble)
+    showMood() {
         const old = this.dom.explorer.querySelector('.mood-bubble');
         if (old) old.remove();
         const bubble = document.createElement('div');
         bubble.className = 'mood-bubble';
-        bubble.textContent = face;
         this.dom.explorer.appendChild(bubble);
         setTimeout(() => bubble.remove(), 800);
     }
