@@ -749,9 +749,12 @@ body {
 /* Space indicator styling inside the prompt box */
 .char-space-indicator {
     display: inline-block;
-    color: rgba(255, 255, 255, 0.15);
-    font-size: 1.5rem;
-    margin: 0 4px;
+    color: rgba(255, 255, 255, 0.75);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    padding: 0 4px;
+    line-height: 1.1;
+    font-size: 1.2rem;
+    margin: 0 6px;
     font-family: var(--font-ui);
     vertical-align: middle;
 }
@@ -1512,4 +1515,69 @@ input:checked + .slider:before {
     from { transform: translateY(60px); opacity: 0; }
     20% { opacity: 1; }
     to { transform: translateY(-120px); opacity: 0; }
+}
+
+/* ---------- Mission intro (before Lesson 6) ---------- */
+.mission-intro { z-index: 110; }
+.mission-box {
+    max-width: 560px;
+    border-radius: 0;
+    border: 3px solid var(--accent-gold);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
+}
+.mission-intro:not(.hide) .mission-box { animation: missionEnter 0.6s steps(6) both; }
+.mission-intro:not(.hide) .space-rule { animation: fadeUp 0.6s ease both; }
+.mission-intro:not(.hide) .space-rule:nth-of-type(1) { animation-delay: 0.7s; }
+.mission-intro:not(.hide) .space-rule:nth-of-type(2) { animation-delay: 1.4s; }
+@keyframes missionEnter {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+@keyframes fadeUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+.mission-tag {
+    color: var(--primary-cyan);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 4px;
+}
+.mission-box .pause-title { text-align: center; }
+.space-rule {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 14px 0;
+    text-align: left;
+}
+.space-glyph {
+    flex: 0 0 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    border: 3px solid currentColor;
+}
+.space-glyph.zwsp { color: #00d2ff; }
+.space-glyph.normal { color: #ffffff; }
+.space-rule-key { color: var(--accent-gold); font-weight: 700; }
+.space-rule-text { color: var(--text-light); font-size: 0.9rem; opacity: 0.85; }
+.press-any-key {
+    margin-top: 18px;
+    text-align: center;
+    color: var(--text-light);
+    font-weight: 700;
+    visibility: hidden;
+}
+.mission-intro.ready .press-any-key {
+    visibility: visible;
+    animation: pressBlink 1s steps(2) infinite;
+}
+@keyframes pressBlink {
+    from { opacity: 1; }
+    to { opacity: 0.2; }
 }

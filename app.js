@@ -231,7 +231,8 @@ class TypingAdventureGame {
             completeAccuracy: document.getElementById('complete-accuracy'),
             completeLevelSelect: document.getElementById('complete-level-select'),
             btnRestartLesson: document.getElementById('btn-restart-lesson'),
-            btnNextLesson: document.getElementById('btn-next-lesson')
+            btnNextLesson: document.getElementById('btn-next-lesson'),
+            missionIntro: document.getElementById('mission-intro-overlay')
         };
 
         // Bind events
@@ -420,6 +421,7 @@ class TypingAdventureGame {
 
     restartStats() {
         this.endlessScene = -1; // Endless starts in the jungle again
+        this.paragraphQueue = null;
         this.score = 0;
         this.correctCharsTyped = 0;
         this.totalCharsTyped = 0;
@@ -498,6 +500,29 @@ class TypingAdventureGame {
         this.dom.pauseLevelSelect.value = lessonKey;
         this.dom.launchLevelSelect.value = lessonKey; // "Next Lesson" is worked out from this one
         this.restartGame();
+        this.hideMissionIntro();
+        if (lessonKey === 'sentences') this.showMissionIntro();
+    }
+
+    // Lesson 6 opens with a card on the two kinds of space. Keys are ignored for
+    // 5 seconds, then "press any key to continue" appears and any key starts the lesson.
+    showMissionIntro() {
+        const overlay = this.dom.missionIntro;
+        if (!overlay) return;
+        this.introActive = true;
+        overlay.classList.remove('ready');
+        void overlay.offsetWidth; // restart the entrance animation
+        overlay.classList.remove('hide');
+        this.introTimer = setTimeout(() => overlay.classList.add('ready'), 5000);
+    }
+
+    hideMissionIntro() {
+        clearTimeout(this.introTimer);
+        this.introActive = false;
+        if (this.dom.missionIntro) {
+            this.dom.missionIntro.classList.add('hide');
+            this.dom.missionIntro.classList.remove('ready');
+        }
     }
 
     setSoundEnabled(enabled) {
@@ -681,8 +706,15 @@ class TypingAdventureGame {
             }
             text = parsed.join('');
         } else {
-            // Level mode picks a random sentence/block
-            text = pool[Math.floor(Math.random() * pool.length)];
+            // Level mode picks a random sentence/block; paragraphs never repeat in one run
+            if (this.currentLesson === 'sentences') {
+                if (!this.paragraphQueue || !this.paragraphQueue.length) {
+                    this.paragraphQueue = [...pool].sort(() => Math.random() - 0.5);
+                }
+                text = this.paragraphQueue.shift();
+            } else {
+                text = pool[Math.floor(Math.random() * pool.length)];
+            }
         }
 
         this.currentText = text;
@@ -1257,7 +1289,7 @@ class TypingAdventureGame {
     // Phrases needed to finish a word/paragraph lesson (endless never finishes)
     getTargetPhrases() {
         if (this.currentLesson === 'endless') return null;
-        return this.currentLesson === 'sentences' ? 2 : 10;
+        return this.currentLesson === 'sentences' ? 3 : 10;
     }
 
     updateStatsDisplay() {
@@ -1328,6 +1360,13 @@ class TypingAdventureGame {
 
 
         const isAltGrActive = e.altKey; // AltGr on Windows, Option on Mac
+
+        // Mission intro: any key continues once its 5 seconds are up
+        if (this.introActive) {
+            e.preventDefault();
+            if (this.dom.missionIntro.classList.contains('ready') && !e.repeat) this.hideMissionIntro();
+            return;
+        }
 
         // Escape key toggles pause
         if (e.key === 'Escape') {
