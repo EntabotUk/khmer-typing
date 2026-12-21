@@ -1418,16 +1418,11 @@ input:checked + .slider:before {
     transform: translateY(0);
 }
 
-/* Word lessons: the text to type runs as a strip across the top of the scene,
-   with the enemies lined up on the floor below it */
+/* Word lessons: the text to type runs as one pixel-framed strip right above the
+   keyboard, with the enemies lined up in the scene */
 .prompt-slab.scene-strip {
-    position: absolute;
-    top: 10px;
-    left: 64px;
-    right: 64px;
     min-height: 0;
-    padding: 6px 10px;
-    z-index: 15;
+    padding: 8px 12px;
     background: rgba(9, 16, 13, 0.92);
     border: 3px solid var(--accent-gold);
     border-radius: 0;

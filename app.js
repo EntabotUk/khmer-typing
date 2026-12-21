@@ -1074,15 +1074,8 @@ class TypingAdventureGame {
         // Conditionally hide the slab for Lesson 1 & 2
         const slabContainer = this.dom.typingText.parentElement;
 
-        // Word lessons: the text runs as a strip across the top of the scene
-        const stage = this.dom.explorer.parentElement;
-        if (this.isWordLesson() && slabContainer.parentElement !== stage) {
-            stage.appendChild(slabContainer);
-            slabContainer.classList.add('scene-strip');
-        } else if (!this.isWordLesson() && slabContainer.parentElement === stage) {
-            stage.after(slabContainer);
-            slabContainer.classList.remove('scene-strip');
-        }
+        // Word lessons: the text runs as one pixel-framed strip right above the keyboard
+        slabContainer.classList.toggle('scene-strip', this.isWordLesson());
         
         // Remove existing tutorial text if any
         const existingTutorial = slabContainer.querySelector('.tutorial-text');
