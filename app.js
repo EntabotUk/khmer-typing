@@ -262,6 +262,11 @@ class TypingAdventureGame {
             this.resumeGame();
         });
 
+        // Give the keyboard back to the game after a menu or button is used
+        document.querySelectorAll('select, button, input').forEach(el => {
+            el.addEventListener(el.tagName === 'BUTTON' ? 'click' : 'change', () => el.blur());
+        });
+
         // Handle physical keyboard inputs
         window.addEventListener('keydown', (e) => this.handleKeyDown(e));
         window.addEventListener('keyup', (e) => this.handleKeyUp(e));
@@ -426,6 +431,13 @@ class TypingAdventureGame {
         this.hasClearedLesson2Instruction = false;
         this.phrasesCleared = 0;
         this.linearTargetIndex = 0;
+        this.wordHasMistake = false;
+
+        // Cancel a pending Lesson 2 tutorial transition so it can't load text into another run
+        if (this.lesson2TransitionTimer) {
+            clearTimeout(this.lesson2TransitionTimer);
+            this.lesson2TransitionTimer = null;
+        }
 
         if (this.dom.progressBarFill) {
             this.dom.progressBarFill.style.width = '0%';
@@ -483,6 +495,7 @@ class TypingAdventureGame {
         this.currentLesson = lessonKey;
         this.dom.levelSelect.value = lessonKey;
         this.dom.pauseLevelSelect.value = lessonKey;
+        this.dom.launchLevelSelect.value = lessonKey; // "Next Lesson" is worked out from this one
         this.restartGame();
     }
 
@@ -608,11 +621,13 @@ class TypingAdventureGame {
                     }
                 }
             } else if (this.currentLesson === 'vowels') {
-                if (this.successfulClears === 23 && !this.isLesson2InstructionActive && !this.hasClearedLesson2Instruction) {
-                    this.isLesson2InstructionActive = true;
-                    parsed.push('សាលា');
-                } else if (this.successfulClears >= 27) {
-                    if (!this.hasClearedLesson2Instruction) {
+                if (this.successfulClears >= 23) {
+                    if (!this.isLesson2InstructionActive && !this.hasClearedLesson2Instruction) {
+                        // All vowels done: show the tutorial and have the player type one full word
+                        this.isLesson2InstructionActive = true;
+                        parsed.push('សាលា');
+                    } else if (!this.hasClearedLesson2Instruction) {
+                        // Tutorial word typed: slide the slab away, then start word practice
                         this.isLesson2InstructionActive = false;
                         this.hasClearedLesson2Instruction = true;
                         
@@ -621,9 +636,12 @@ class TypingAdventureGame {
                             slabContainer.classList.replace('active', 'hidden');
                         }
                         
-                        setTimeout(() => {
+                        this.lesson2TransitionTimer = setTimeout(() => {
+                            this.lesson2TransitionTimer = null;
                             this.loadNextText();
                         }, 500);
+                        this.clearKeyHighlights();
+                        this.updateStatsDisplay();
                         return;
                     } else {
                         pool = GAME_LESSONS['vowels_words'];
@@ -712,6 +730,7 @@ class TypingAdventureGame {
         this.renderPromptSlab();
         this.spawnStaticObstacles();
         this.updateNextCharacterHint();
+        this.updateStatsDisplay();
     }
 
     spawnStaticObstacles() {
@@ -970,7 +989,6 @@ class TypingAdventureGame {
             const tutorialDiv = document.createElement('div');
             tutorialDiv.className = 'tutorial-text';
             tutorialDiv.style.textAlign = 'center';
-            tutorialDiv.style.marginBottom = '20px';
             tutorialDiv.style.color = '#ffd000';
             tutorialDiv.innerText = 'ដើម្បីវាយព្យញ្ជនៈ ផ្សំនឹងស្រៈ យើងត្រូវចងចាំដូចខាងក្រោម ៖ - វាយតាមលំដាប់ប្រកប ស + ា + ល + ា = សាលា';
             slabContainer.insertBefore(tutorialDiv, this.dom.typingText);
@@ -987,7 +1005,10 @@ class TypingAdventureGame {
             const currentEl = this.dom.typingText.querySelector('.char-current');
             const slabWidth = this.dom.typingText.parentElement.offsetWidth;
 
-            if (currentEl) {
+            if (this.isLesson2InstructionActive) {
+                // The tutorial slab is centered by CSS, not by sliding the track
+                this.dom.typingText.style.transform = 'none';
+            } else if (currentEl) {
                 // Calculate exact offset to place the center of the active char in the center of the slab
                 const centerOffset = (slabWidth / 2) - currentEl.offsetLeft - (currentEl.offsetWidth / 2);
                 this.dom.typingText.style.transform = `translateX(${centerOffset}px)`;
@@ -998,9 +1019,14 @@ class TypingAdventureGame {
     }
 
     // Show hints for key combinations
+    setNextCharHint(html) {
+        // The hint banner is optional: it is not in the current page layout
+        if (this.dom.nextCharHint) this.dom.nextCharHint.innerHTML = html;
+    }
+
     updateNextCharacterHint() {
         if (this.typedIndex >= this.textCodepoints.length) {
-            this.dom.nextCharHint.innerHTML = "អបអរសាទរ! / Completed! 🎉";
+            this.setNextCharHint("អបអរសាទរ! / Completed! 🎉");
             this.clearKeyHighlights();
             return;
         }
@@ -1096,10 +1122,10 @@ class TypingAdventureGame {
             if (mapping.code === 'Space') {
                 keyCombo = mapping.shift ? 'Shift + Space' : 'Space';
             }
-            this.dom.nextCharHint.innerHTML = `<span style="color:#00e5ff">${char}</span> &nbsp;→&nbsp; <span style="color:#ffd000">${keyCombo}</span> (${mapping.name})`;
+            this.setNextCharHint(`<span style="color:#00e5ff">${char}</span> &nbsp;→&nbsp; <span style="color:#ffd000">${keyCombo}</span> (${mapping.name})`);
         } else {
             // Fallback for symbols or unmapped characters
-            this.dom.nextCharHint.innerHTML = `<span style="color:#00e5ff">${char}</span> (ស្វែងរកនៅលើក្តារចុច / Type Character)`;
+            this.setNextCharHint(`<span style="color:#00e5ff">${char}</span> (ស្វែងរកនៅលើក្តារចុច / Type Character)`);
         }
     }
 
@@ -1118,6 +1144,12 @@ class TypingAdventureGame {
             this.elapsedSeconds++;
             this.updateStatsDisplay();
         }, 1000);
+    }
+
+    // Phrases needed to finish a word/paragraph lesson (endless never finishes)
+    getTargetPhrases() {
+        if (this.currentLesson === 'endless') return null;
+        return this.currentLesson === 'sentences' ? 2 : 10;
     }
 
     updateStatsDisplay() {
@@ -1163,9 +1195,13 @@ class TypingAdventureGame {
             else if (this.currentLesson === 'subscripts') totalRequiredClears = 32;
             progressPercent = Math.min(100, Math.round((this.successfulClears / totalRequiredClears) * 100));
         } else {
-            if (this.activeObstacles && this.activeObstacles.length > 0) {
-                progressPercent = Math.min(100, Math.round((this.successfulClears / this.activeObstacles.length) * 100));
-            }
+            // Share of the whole lesson: finished phrases plus the part of the current one
+            const total = this.textCodepoints.length;
+            const phrasePart = total > 0 ? this.typedIndex / total : 0;
+            const target = this.getTargetPhrases();
+            progressPercent = target
+                ? Math.min(100, Math.round(((this.phrasesCleared + (phrasePart < 1 ? phrasePart : 0)) / target) * 100))
+                : Math.round(phrasePart * 100); // endless: progress through the current phrase
         }
 
         this.dom.progressBarText.innerText = `${progressPercent}%`;
@@ -1183,11 +1219,13 @@ class TypingAdventureGame {
         console.log(`[Diagnostic] typedInput: ${e.key}, currentLayoutMode: ${currentLayoutMode}, textCodepoint: ${this.textCodepoints ? this.textCodepoints[this.typedIndex] : undefined}, sequence: ${activeObstacle ? JSON.stringify(activeObstacle.sequence) : 'None'}, currentIndex: ${activeObstacle ? activeObstacle.currentStrokeIndex : 'None'}`);
 
 
-        const isAltGrActive = (e.altKey && e.code === 'AltRight') || (e.ctrlKey && e.altKey);
+        const isAltGrActive = e.altKey; // AltGr on Windows, Option on Mac
 
         // Escape key toggles pause
         if (e.key === 'Escape') {
-            this.togglePause();
+            // Nothing to pause on the start and results screens
+            const menuOpen = [this.dom.launchOverlay, this.dom.levelCompleteOverlay].some(el => !el.classList.contains('hide'));
+            if (!menuOpen) this.togglePause();
             e.preventDefault();
             return;
         }
@@ -1196,7 +1234,7 @@ class TypingAdventureGame {
         if (this.isPaused) return;
 
         // Standard modifiers, function keys
-        if (['Meta', 'CapsLock', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Dead', 'Enter', 'ContextMenu', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
+        if (['Meta', 'CapsLock', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'ContextMenu', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
 
         // Shift modifier visual highlight
         if (e.key === 'Shift') {
@@ -1224,6 +1262,14 @@ class TypingAdventureGame {
         if (e.key === 'Tab' || e.key === ' ' || e.key === 'Backspace') {
             e.preventDefault();
         }
+
+        // Browser shortcuts (Ctrl+C, Cmd+R...) and non-typing keys (Backspace, Tab, F5...) are not mistakes
+        if ((e.ctrlKey || e.metaKey) && !isAltGrActive) return;
+        if (isAltGrActive) e.preventDefault();
+        if (!/^(Key[A-Z]|Digit\d|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Space)$/.test(e.code)) return;
+
+        // Ignore keys pressed between two texts, when there is nothing to type
+        if (!this.activeObstacles || this.typedIndex >= this.activeObstacles.length) return;
 
         // Play sounds and start timer
         if (!this.startTime) {
@@ -1361,6 +1407,7 @@ class TypingAdventureGame {
             this.updateNextCharacterHint();
         } else if (isSequenceMismatch) {
             // Mismatch (The Fix): Immediately trigger the error counter and log penalty without secondary checks
+            this.wordHasMistake = true;
             this.errorsCount++;
             this.incorrectKeyPressCount++;
             this.score = Math.max(0, this.score - 5);
@@ -1416,7 +1463,7 @@ class TypingAdventureGame {
     }
 
     handleKeyUp(e) {
-        const isAltGrActive = (e.altKey && e.code === 'AltRight') || (e.ctrlKey && e.altKey);
+        const isAltGrActive = e.altKey; // AltGr on Windows, Option on Mac
 
         if (e.key === 'Shift') {
             this.dom.keyboard.classList.remove('shift-active');
@@ -1449,6 +1496,7 @@ class TypingAdventureGame {
 
         this.score += 10;
         synth.playClick();
+        const finishedCleanWord = this.checkWordFinished();
         this.renderPromptSlab();
 
         if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
@@ -1503,11 +1551,9 @@ class TypingAdventureGame {
         } else {
             if (this.typedIndex >= this.textCodepoints.length) {
                 this.phrasesCleared++;
-                let targetPhrases = 10;
-                if (this.currentLesson === 'sentences') targetPhrases = 2;
-                else if (this.currentLesson === 'words') targetPhrases = 10;
-                
-                if (this.currentLesson !== 'endless' && this.phrasesCleared >= targetPhrases) {
+                const targetPhrases = this.getTargetPhrases();
+
+                if (targetPhrases && this.phrasesCleared >= targetPhrases) {
                     this.showLevelCompleteScreen();
                 } else {
                     this.loadNextText();
@@ -1517,9 +1563,29 @@ class TypingAdventureGame {
                 this.updateStatsDisplay();
             }
         }
+
+        // Reward chime, unless the results screen just opened with its own
+        if (finishedCleanWord && !this.isPaused) synth.playSuccess();
+    }
+
+    // True when the key just typed completed a whole word without a mistake in it
+    checkWordFinished() {
+        const isSeparator = c => c === undefined || /^[\u200B\s។៕?!,៖]$/.test(c);
+        const typed = this.textCodepoints[this.typedIndex - 1];
+        let finished;
+        if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
+            // One obstacle is one letter or one word; only words (several letters) count
+            finished = Array.from(typed).length > 1 && !GAME_LESSONS.vowels.includes(typed);
+        } else {
+            finished = !isSeparator(typed) && isSeparator(this.textCodepoints[this.typedIndex]);
+        }
+        const clean = finished && !this.wordHasMistake;
+        if (finished || ['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) this.wordHasMistake = false;
+        return clean;
     }
 
     processIncorrectKeystroke() {
+        this.wordHasMistake = true;
         // ALWAYS increment errors and penalize score immediately for all lessons
         this.errorsCount++;
         this.incorrectKeyPressCount++; 
@@ -1562,6 +1628,7 @@ class TypingAdventureGame {
         synth.playSuccess();
 
         // Populate final stats
+        this.updateStatsDisplay();
         this.dom.completeScore.innerText = this.score;
         this.dom.completeWpm.innerText = this.dom.wpm.innerText;
         this.dom.completeErrors.innerText = this.dom.errors ? this.dom.errors.innerText : this.errorsCount;
@@ -1604,6 +1671,14 @@ class TypingAdventureGame {
         });
     }
 
+    setVirtualShift(active) {
+        this.dom.keyboard.classList.toggle('shift-active', active);
+        ['ShiftLeft', 'ShiftRight'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('active', active);
+        });
+    }
+
     // Allow virtual keyboard mouse/touch clicks
     setupVirtualKeyboardClicks() {
         const keys = document.querySelectorAll('.key');
@@ -1611,6 +1686,13 @@ class TypingAdventureGame {
             key.addEventListener('mousedown', () => {
                 // Simulate typing based on key code
                 const keyId = key.id;
+
+                // On-screen Shift applies to the next key clicked
+                if (keyId === 'ShiftLeft' || keyId === 'ShiftRight') {
+                    this.setVirtualShift(!this.dom.keyboard.classList.contains('shift-active'));
+                    return;
+                }
+
                 let simulatedEvent = {
                     code: keyId,
                     key: "",
@@ -1631,10 +1713,12 @@ class TypingAdventureGame {
                 }
 
                 this.handleKeyDown(simulatedEvent);
+                if (simulatedEvent.shiftKey) this.setVirtualShift(false);
             });
 
             key.addEventListener('mouseup', () => {
                 const keyId = key.id;
+                if (keyId === 'ShiftLeft' || keyId === 'ShiftRight') return;
                 this.handleKeyUp({ code: keyId, key: "" });
             });
         });

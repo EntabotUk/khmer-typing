@@ -1260,6 +1260,12 @@ input:checked + .slider:before {
     display: none;
 }
 
+.prompt-slab.preview-tutorial-mode {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+}
+
 .instruction-slide {
     transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
