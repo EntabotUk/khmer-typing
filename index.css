@@ -1255,3 +1255,19 @@ input:checked + .slider:before {
     transform: translateY(2px);
     box-shadow: 0 2px 5px rgba(0,0,0,0.5);
 }
+
+.instruction-slab.hide {
+    display: none;
+}
+
+.instruction-slide {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.instruction-slide.hidden {
+    opacity: 0;
+    transform: translateY(20px);
+}
+.instruction-slide.active {
+    opacity: 1;
+    transform: translateY(0);
+}

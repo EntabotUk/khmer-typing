@@ -163,6 +163,8 @@ class TypingAdventureGame {
         this.startTime = null;
         this.timerInterval = null;
         this.successfulClears = 0;
+        this.isLesson2InstructionActive = false;
+        this.hasClearedLesson2Instruction = false;
         this.linearTargetIndex = 0;
         this.elapsedSeconds = 0;
 
@@ -188,6 +190,8 @@ class TypingAdventureGame {
 
         // DOM elements
         this.successfulClears = 0;
+        this.isLesson2InstructionActive = false;
+        this.hasClearedLesson2Instruction = false;
         this.linearTargetIndex = 0;
 
         this.dom = {
@@ -418,6 +422,8 @@ class TypingAdventureGame {
         this.elapsedSeconds = 0;
         this.startTime = null;
         this.successfulClears = 0;
+        this.isLesson2InstructionActive = false;
+        this.hasClearedLesson2Instruction = false;
         this.phrasesCleared = 0;
         this.linearTargetIndex = 0;
 
@@ -602,9 +608,27 @@ class TypingAdventureGame {
                     }
                 }
             } else if (this.currentLesson === 'vowels') {
-                if (this.successfulClears >= 23) {
-                    pool = GAME_LESSONS['vowels_words'];
-                    for (let i = 0; i < 15; i++) parsed.push(pool[Math.floor(Math.random() * pool.length)]);
+                if (this.successfulClears === 23 && !this.isLesson2InstructionActive && !this.hasClearedLesson2Instruction) {
+                    this.isLesson2InstructionActive = true;
+                    parsed.push('សាលា');
+                } else if (this.successfulClears >= 27) {
+                    if (!this.hasClearedLesson2Instruction) {
+                        this.isLesson2InstructionActive = false;
+                        this.hasClearedLesson2Instruction = true;
+                        
+                        const slabContainer = this.dom.typingText.parentElement;
+                        if (slabContainer) {
+                            slabContainer.classList.replace('active', 'hidden');
+                        }
+                        
+                        setTimeout(() => {
+                            this.loadNextText();
+                        }, 500);
+                        return;
+                    } else {
+                        pool = GAME_LESSONS['vowels_words'];
+                        for (let i = 0; i < 15; i++) parsed.push(pool[Math.floor(Math.random() * pool.length)]);
+                    }
                 } else {
                     const activePhasePool = pool;
                     for (let i = 0; i < activePhasePool.length; i++) {
@@ -809,7 +833,7 @@ class TypingAdventureGame {
     }
 
     obstacleUpdateLoop() {
-        if (this.isPaused || !['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
+        if (this.isPaused || !['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson) || this.isLesson2InstructionActive) {
             this.obstacleFrameId = null;
             return;
         }
@@ -925,10 +949,37 @@ class TypingAdventureGame {
 
         // Conditionally hide the slab for Lesson 1 & 2
         const slabContainer = this.dom.typingText.parentElement;
-        if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
+        
+        // Remove existing tutorial text if any
+        const existingTutorial = slabContainer.querySelector('.tutorial-text');
+        if (existingTutorial) existingTutorial.remove();
+        slabContainer.classList.remove('preview-tutorial-mode');
+
+        if (this.isLesson2InstructionActive) {
+            slabContainer.style.display = '';
+            slabContainer.classList.add('preview-tutorial-mode', 'instruction-slide');
+            
+            // Only trigger slide-in animation if it doesn't already have 'active'
+            if (!slabContainer.classList.contains('active')) {
+                slabContainer.classList.add('hidden');
+                // Force reflow
+                void slabContainer.offsetWidth;
+                slabContainer.classList.replace('hidden', 'active');
+            }
+            
+            const tutorialDiv = document.createElement('div');
+            tutorialDiv.className = 'tutorial-text';
+            tutorialDiv.style.textAlign = 'center';
+            tutorialDiv.style.marginBottom = '20px';
+            tutorialDiv.style.color = '#ffd000';
+            tutorialDiv.innerText = 'ដើម្បីវាយព្យញ្ជនៈ ផ្សំនឹងស្រៈ យើងត្រូវចងចាំដូចខាងក្រោម ៖ - វាយតាមលំដាប់ប្រកប ស + ា + ល + ា = សាលា';
+            slabContainer.insertBefore(tutorialDiv, this.dom.typingText);
+        } else if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
             slabContainer.style.display = 'none';
+            slabContainer.classList.remove('instruction-slide', 'hidden', 'active');
         } else {
             slabContainer.style.display = '';
+            slabContainer.classList.remove('instruction-slide', 'hidden', 'active');
         }
 
         // After DOM update, slide the track to center the active target
@@ -1515,6 +1566,7 @@ class TypingAdventureGame {
         this.dom.completeWpm.innerText = this.dom.wpm.innerText;
         this.dom.completeErrors.innerText = this.dom.errors ? this.dom.errors.innerText : this.errorsCount;
         this.dom.completeAccuracy.innerText = this.dom.accuracy.innerText;
+        document.getElementById('modal-time-elapsed').innerText = this.dom.time.innerText;
 
         // Sync next lesson dropdown
         const select = this.dom.launchLevelSelect;
