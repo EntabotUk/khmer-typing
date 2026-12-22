@@ -107,11 +107,12 @@
     window.addEventListener('keyup', (e) => { if (!menu.classList.contains('hide') || leaving) e.stopImmediatePropagation(); }, true);
     document.querySelectorAll('[data-open-menu]').forEach((b) => b.addEventListener('click', open));
 
-    // ---- the living picture: 664x360 px in two layers, everything that moves is drawn between and over them ------------
+    // ---- the living picture: 664x360 px: Angkor Wat from above with holes where its ponds are, the water
+    // that shows through them, and the ledge in front; everything that moves is drawn between and over them ------------
     const scene = (() => {
-        const cv = $('menu-scene'), g = cv.getContext('2d'), W = 640, H = 360, EDGE = 12, SHORE = 249, CX = 436, HERO = [470, 314], FPS = 24;
+        const cv = $('menu-scene'), g = cv.getContext('2d'), W = 640, H = 360, EDGE = 12, POND = 299, CX = 424, GATE = 234, HERO = [461, 298], FPS = 24;
         const load = (n) => { const i = new Image(); i.src = `menu/${n}.png`; return i.decode().then(() => i, () => null); };
-        let back = null, front = null, man = null, mist = null, raf = 0, last = 0, t0 = 0, look = 0, lookNow = 0, left = 0, going = false;
+        let back = null, water = null, front = null, man = null, mist = null, raf = 0, last = 0, t0 = 0, look = 0, lookNow = 0, left = 0, going = false;
         const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
         const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
         const FIRE = ['#8a2c10', '#e0641c', '#ffb43c', '#ffe9a8'];
@@ -129,23 +130,22 @@
             if (going && !left) left = t;   // his walk begins with the first frame that shows it
             lookNow += (look - lookNow) * 0.08;
             const far = -EDGE - Math.round(lookNow * 4), near = -EDGE - Math.round(lookNow * 10);
+            for (let y = 0; y < water.height; y++) {   // the ponds: each row slides a little, more the nearer it is
+                const f = y / water.height; g.drawImage(water, 0, y, W + 2 * EDGE, 1, far + Math.round(Math.sin(t * 1.3 + y * 0.55) * (0.8 + f * 2.4) + Math.sin(t * 0.7 + y * 0.21) * (0.5 + f * 2)), POND + y, W + 2 * EDGE, 1);
+            }
+            for (let k = 0; k < 60; k++) {   // glints of the sunset
+                const s = Math.sin(t * (0.8 + rnd(k + 90)) + k * 2.4); if (s < 0.3) continue; const f = rnd(k + 60); px(rnd(k + 20) * W, POND + 1 + f * 44, 2 + Math.round(s * (2 + f * 6)), 1, s > 0.8 ? '#ffe39a' : '#f7a255');
+            }
             g.drawImage(back, far, 0);
             for (let k = 0; k < 34; k++) {   // stars come and go
-                const x = rnd(k) * W, y = rnd(k + 50) * 84; if (x > 395 && x < 455) continue; const s = Math.sin(t * (0.7 + rnd(k + 9)) + k * 3); if (s > 0.2) px(x, y, 1, 1, s > 0.75 ? '#fff4cf' : '#a64a76');
+                const x = rnd(k) * W, y = rnd(k + 50) * 50; const s = Math.sin(t * (0.7 + rnd(k + 9)) + k * 3); if (s > 0.2) px(x, y, 1, 1, s > 0.75 ? '#fff4cf' : '#a64a76');
             }
             for (let k = 0; k < 9; k++) {   // birds going home
-                const u = (t * 11 + k * 9 + rnd(k) * 14 + (k > 5 ? 330 : 0)) % 780, x = 690 - u, y = 84 + (k > 5 ? 26 : 0) + rnd(k + 5) * 20 + Math.sin(t * 0.7 + k) * 3 - u * 0.03, up = Math.sin(t * 7 + k * 2);
+                const u = (t * 11 + k * 9 + rnd(k) * 14 + (k > 5 ? 330 : 0)) % 780, x = 690 - u, y = 44 + (k > 5 ? 24 : 0) + rnd(k + 5) * 18 + Math.sin(t * 0.7 + k) * 3 - u * 0.03, up = Math.sin(t * 7 + k * 2);
                 px(x, y, 1, 1, '#151030'); px(x - 2, y - (up > 0 ? 1 : 0), 2, 1, '#151030'); px(x + 1, y - (up > 0 ? 1 : 0), 2, 1, '#151030'); if (up > 0.5) { px(x - 3, y - 2, 1, 1, '#151030'); px(x + 3, y - 2, 1, 1, '#151030'); }
             }
-            for (let y = SHORE; y < H; y++) {   // the moat: each row slides a little, more the nearer it is
-                const f = (y - SHORE) / (H - SHORE), dx = Math.round(Math.sin(t * 1.3 + y * 0.55) * (0.6 + f * 2.2) + Math.sin(t * 0.7 + y * 0.21) * (0.4 + f * 2));
-                if (dx) g.drawImage(back, 0, y, W + 2 * EDGE, 1, far + dx, y, W + 2 * EDGE, 1);
-            }
-            for (let k = 0; k < 46; k++) {   // glints of the sunset
-                const s = Math.sin(t * (0.8 + rnd(k + 90)) + k * 2.4); if (s < 0.35) continue; const f = rnd(k + 60), y = SHORE + 14 + f * 78, x = CX + far + (rnd(k + 20) - 0.5) * (520 - f * 120), w = 2 + Math.round(s * (2 + f * 5)); px(x, y, w, 1, s > 0.8 ? '#ffd98c' : '#e98a5a');
-            }
-            g.globalAlpha = 0.34; for (const [y, v, a] of [[232, 5, 0], [246, -8, 200]]) { const o = ((t * v + a) % 512 + 512) % 512; for (let x = -o; x < W; x += 512) g.drawImage(mist, Math.round(x), y); } g.globalAlpha = 1;
-            const gate = 0.5 + 0.5 * Math.sin(t * 6.1) * Math.sin(t * 3.7); g.globalAlpha = 0.12 + gate * 0.12; for (const r of [12, 8, 4]) px(CX + far - r, 230 - r, r * 2, r * 2 - 2, '#ffb43c'); g.globalAlpha = 1;
+            g.globalAlpha = 0.3; for (const [y, v, a] of [[92, 3, 0], [106, -5, 200]]) { const o = ((t * v + a) % 512 + 512) % 512; for (let x = -o; x < W; x += 512) g.drawImage(mist, Math.round(x), y); } g.globalAlpha = 1;
+            const gate = 0.5 + 0.5 * Math.sin(t * 6.1) * Math.sin(t * 3.7); g.globalAlpha = 0.12 + gate * 0.12; for (const r of [12, 8, 4]) px(CX + far - r, GATE - r, r * 2, r * 2 - 2, '#ffb43c'); g.globalAlpha = 1;
             g.drawImage(front, near, 0);
             hero(t, near);
             for (let k = 0; k < 22; k++) {   // fireflies
@@ -155,7 +155,7 @@
             for (let k = 0; k < 6; k++) { const u = (t * (7 + rnd(k) * 5) + rnd(k + 8) * 500) % 460, x = 30 + rnd(k + 14) * 330 + u * 0.35 + Math.sin(t * 1.7 + k * 2) * 9; if (u < 360) px(x, u, Math.sin(t * 5 + k) > 0 ? 2 : 1, 1, '#302a4e'); }   // leaves
         }
         function hero(t, near) {
-            const walk = left ? Math.min(1, (t - left) / 0.8) : 0, x = HERO[0] + near - Math.round(walk * 12), y = HERO[1] - Math.round(walk * 24), step = left ? Math.floor(t * 9) % 2 : 0, breath = !left && Math.sin(t * 2.1) > 0.3 ? 1 : 0;
+            const walk = left ? Math.min(1, (t - left) / 0.8) : 0, x = HERO[0] + near - Math.round(walk * 5), y = HERO[1] - Math.round(walk * 8), step = left ? Math.floor(t * 9) % 2 : 0, breath = !left && Math.sin(t * 2.1) > 0.3 ? 1 : 0;
             const f = 1 + 0.12 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.1), fx = x + 21, fy = y + 8 + breath - step;
             g.globalCompositeOperation = 'lighter';   // his light on the stones and in the air
             for (const [r, a] of [[46, 0.035], [34, 0.04], [22, 0.06]]) { g.globalAlpha = a * f; g.fillStyle = '#ff9a48'; g.beginPath(); g.arc(fx, fy - 17, Math.round(r * f), 0, 7); g.fill(); g.beginPath(); g.ellipse(fx - 6, y + 35, Math.round(r * 1.5 * f), Math.round(r * 0.36), 0, 0, 7); g.fill(); }
@@ -171,11 +171,11 @@
             raf = 0; if (menu.classList.contains('hide') || document.hidden) return;   // costs nothing while a lesson runs
             raf = requestAnimationFrame(frame);
             if (now - last < 1000 / FPS - 4 || menu.dataset.page === 'lessons') return; last = now;
-            if (back && front && man) draw((now - t0) / 1000);
+            if (back && water && front && man) draw((now - t0) / 1000);
         }
         const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
         cv.width = W; cv.height = H; mist = makeMist();
-        Promise.all(['title-back', 'title-front', 'explorer'].map(load)).then((p) => { [back, front, man] = p; t0 = performance.now(); cv.classList.add('ready'); wake(); });
+        Promise.all(['title-back', 'title-water', 'title-front', 'explorer'].map(load)).then((p) => { [back, water, front, man] = p; t0 = performance.now(); cv.classList.add('ready'); wake(); });
         document.addEventListener('visibilitychange', wake);
         return { wake, look(v) { look = calm.matches ? 0 : v; }, leave() { going = true; }, stay() { going = false; left = 0; } };
     })();
