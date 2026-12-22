@@ -420,7 +420,17 @@ class TypingAdventureGame {
         }
     }
 
+    // Every time a level is entered, the walk begins at a random spot of its background.
+    // data-walk tells the pixel stage to jump there instead of scrolling to it.
+    placeWorldAtRandom() {
+        this.worldX = Math.floor(Math.random() * 100000);
+        const stage = this.dom.explorer.parentElement;
+        stage.style.setProperty('--world-x', `${this.worldX}px`);
+        stage.dataset.walk = (Number(stage.dataset.walk) || 0) + 1;
+    }
+
     restartStats() {
+        this.placeWorldAtRandom();
         this.endlessScene = -1; // Endless starts in the jungle again
         this.paragraphQueue = null;
         this.score = 0;

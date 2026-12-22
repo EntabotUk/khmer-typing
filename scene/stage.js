@@ -37,8 +37,6 @@ const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.f
 const LIT = { temple: () => templeLitRamps(mixRamps), causeway: () => [rampFrom([0x1e140c, 0x3e2a18, 0x604228, 0x84603c, 0xa07a4c], 6), [0xa37b56, 0x765036]] };   // causeway: the browns its stone takes in the evening light
 /** colours a theme leaves out because nothing in it uses them: no bats stand on the causeway, and their reds would tint its stone */
 const UNUSED = { causeway: [BATFUR, BATWING] };
-/** themes that tell a walk from a set beginning: they start there the first time, then go on from where the player left */
-const WALKED = { causeway: 0 };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
 const SKIN = rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6);
@@ -133,8 +131,7 @@ function sceneFor(name) {
     const hero = createExplorer();
     const enemies = createEnemies(stageEl);
     const camera = { x: 0, y: 0 }, PERIOD = T.period;
-    const from = name in WALKED ? worldX() - WALKED[name] : 0;
-    let camX = name in WALKED ? WALKED[name] : 0, t = 0;
+    let camX = worldX(), walk = stageEl.dataset.walk, t = 0;
     return {
       camera,
       enter() {
@@ -145,10 +142,10 @@ function sceneFor(name) {
       update(dt) {
         t += dt;
         // ease toward the game's scroll (the CSS used a 0.45 s ease-out), wrapped by the period
-        const target = worldX() - from;
-        if (name in WALKED) WALKED[name] = target;
+        const target = worldX();
         let d = target - camX;
-        if (Math.abs(d) > PERIOD * 4) { camX = target; d = 0; }
+        if (stageEl.dataset.walk !== walk || Math.abs(d) > PERIOD * 4) {   // a level was entered: be there at once
+          walk = stageEl.dataset.walk; camX = target; d = 0; }
         camX += d * Math.min(1, dt * 9);
         camera.x = Math.round(((camX % PERIOD) + PERIOD) % PERIOD);
       },
