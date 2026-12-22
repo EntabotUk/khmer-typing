@@ -77,14 +77,17 @@ function worldX() {
 
 // ---- one scene per theme ------------------------------------------------------------------------------------------
 const built = {};
-const PERF = { render: 0, frames: 0 };
+const PERF = { render: 0, frames: 0, builds: {}, switches: {} };
 function buildTheme(name) {
   if (built[name]) return built[name];
   const plan = PLANS[name](), PERIOD = PERIODS[name];
   const t0 = performance.now();
   const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
+  const t1 = performance.now();
   registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS, ...(LIT[name] ? LIT[name]() : [])] }));
+  const t2 = performance.now();
   const baked = bakeScene({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed });
+  const t3 = performance.now();
   const areas = [];
   for (const l of baked.layers) {
     if (l.name === 'sky' || areas.length >= 8) continue;
@@ -103,7 +106,8 @@ function buildTheme(name) {
   }
   const env = B.stack.apply({ ...B.env, palette: name, areas, areaGlow: { wobble: 0 }, bloom: { halo: 0 }, lights: { dither: 0.02 } });
   const lamps = B.lamps.map((l) => ({ ...l, lin: hexToLinear(l.color), p: B.stack.planes.find((p) => p.name === l.layer)?.parallax ?? 1 }));
-  console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms`);
+  PERF.builds[name] = [t1 - t0, t2 - t1, t3 - t2, performance.now() - t3].map(Math.round);
+  console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms (blockout ${Math.round(t1 - t0)}, palette ${Math.round(t2 - t1)}, bake ${Math.round(t3 - t2)}, light ${Math.round(performance.now() - t3)})`);
   built[name] = { B, baked, env, lamps, period: PERIOD, theme: name === 'temple' ? TEMPLE : null };
   return built[name];
 }
@@ -180,21 +184,26 @@ try {
 }
 
 if (app) {
-  let current = 'temple', pending = null;
+  let current = 'temple';
   const sync = () => {
     const theme = themeOf();
     const on = !!PLANS[theme];
     stageEl.classList.toggle('pixel-on', on);
-    // a theme's scene is built the first time it is needed, when the browser is idle (it takes a moment)
-    if (on && theme !== current && !pending) {
-      pending = theme;
-      const go = () => { buildTheme(theme); app.switchTo(theme); current = theme; pending = null; };
-      window.requestIdleCallback ? requestIdleCallback(go, { timeout: 500 }) : setTimeout(go, 0);
+    // switch at once: the lesson change already redraws everything, so a fade would only read as a delay
+    if (on && theme !== current) {
+      const s0 = performance.now();
+      app.replace(theme);
+      current = theme;
+      PERF.switches[theme] = Math.round(performance.now() - s0);
     }
     requestAnimationFrame(sync);
   };
   app.start();
   sync();
+  // build the other themes' scenes while the browser is idle, one at a time, so a lesson change never waits for one
+  const rest = Object.keys(PLANS).filter((n) => !built[n]);
+  const warm = () => { const n = rest.shift(); if (!n) return; buildTheme(n); app.renderer.preloadPalette?.(n); window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 50); };
+  window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 50);
   console.info(`[pixel-stage] ready in ${Math.round(performance.now() - T0)} ms`);
 }
 window.pixelStage = { app, built, PERF, readyMs: performance.now() - T0 };
