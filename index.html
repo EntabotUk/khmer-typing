@@ -84,7 +84,7 @@
         </div>
 
         <!-- The Adventure Arena (Parallax Scrolling Canvas & Characters) -->
-        <main class="adventure-stage">
+        <main class="adventure-stage theme-forest pixel-loading">
             <!-- Parallax Background Layers -->
             <div class="parallax-bg layer-1"></div> <!-- Sky & Mist -->
             <div class="parallax-bg layer-2"></div> <!-- Angkor Wat Silhouette -->
@@ -101,7 +101,7 @@
             </div>
             
             <!-- Active Target Golem/Obstacle -->
-            <div class="monster" id="monster">
+            <div class="monster" id="monster" style="display: none;">
                 <div class="monster-label" id="monster-text"></div>
             </div>
 
@@ -113,7 +113,7 @@
         </main>
 
         <!-- Prompt Slab (Large text area displaying Khmer content) -->
-        <section class="prompt-slab">
+        <section class="prompt-slab" style="display: none;">
             <div class="stone-carving-effect"></div>
             <div class="typing-text-display" id="typing-text"></div>
         </section>
@@ -600,6 +600,6 @@
 
     <!-- App Engine Script -->
     <script src="app.js"></script>
-    <script type="module" src="scene/stage.js"></script>
+    <script type="module" src="scene/stage.js" onerror="document.querySelector('.adventure-stage').classList.remove('pixel-loading')"></script>
 </body>
 </html>

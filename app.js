@@ -288,6 +288,7 @@ class TypingAdventureGame {
         this.pauseRunnerAnimations();
         this.dom.launchOverlay.classList.remove('hide');
         this.restartStats();
+        this.loadNextText(); // set the first lesson up behind the menu, so its scene shows from the start
 
         // Start Game Button Handler
         this.dom.launchBtnStart.addEventListener('click', () => {

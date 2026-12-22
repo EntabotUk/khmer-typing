@@ -1599,3 +1599,6 @@ input:checked + .slider:before {
 .adventure-stage.pixel-on .fireflies,
 .adventure-stage.pixel-on .explorer .sprite { visibility: hidden; }
 .adventure-stage.pixel-on .monster { background: none !important; }
+/* until the pixel scene is ready, keep the old CSS art hidden so it never flashes up (stage.js clears the class) */
+.adventure-stage.pixel-loading { background: #0a1712; }
+.adventure-stage.pixel-loading > * { visibility: hidden; }

@@ -183,6 +183,7 @@ try {
   // no WebGL2 (or the engine failed): the game keeps its old CSS scene
   console.warn('[pixel-stage] off:', err);
   canvas.remove();
+  stageEl.classList.remove('pixel-loading');
 }
 
 if (app) {
@@ -202,6 +203,8 @@ if (app) {
   };
   app.start();
   sync();
+  // the first frame is on the canvas after this: until then the stage stays dark instead of showing the old art
+  requestAnimationFrame(() => requestAnimationFrame(() => stageEl.classList.remove('pixel-loading')));
   // build the other themes' scenes while the browser is idle, one at a time, so a lesson change never waits for one
   const rest = Object.keys(PLANS).filter((n) => !built[n]);
   const warm = () => { const n = rest.shift(); if (!n) return; buildTheme(n); app.renderer.preloadPalette?.(n); window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 50); };
