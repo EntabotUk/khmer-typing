@@ -16,6 +16,7 @@ import {
 } from './engine/pixelcore.js';
 import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
 import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
+import { createForestLife } from './themes/forest-life.js';
 import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
 import { createEnemies, ENEMY_RAMPS } from './enemies.js';
 
@@ -25,7 +26,10 @@ setFrame(VIEW_W, VIEW_H);
 const PERIODS = { temple: 512, forest: FOREST_PERIOD, village: VILLAGE_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
-const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
+const FOREST_LIVE = { vines: [], streams: [] };   // what the forest plan leaves to be drawn moving
+const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
+/** per theme: what moves in its background, drawn every frame at the depth of the background planes */
+const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H) };
 const LIT = { temple: () => templeLitRamps(mixRamps) };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
@@ -110,7 +114,7 @@ function buildTheme(name) {
   const lamps = B.lamps.map((l) => ({ ...l, lin: hexToLinear(l.color), p: B.stack.planes.find((p) => p.name === l.layer)?.parallax ?? 1 }));
   PERF.builds[name] = [t1 - t0, t2 - t1, t3 - t2, performance.now() - t3].map(Math.round);
   console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms (blockout ${Math.round(t1 - t0)}, palette ${Math.round(t2 - t1)}, bake ${Math.round(t3 - t2)}, light ${Math.round(performance.now() - t3)})`);
-  built[name] = { B, baked, env, lamps, period: PERIOD, theme: name === 'temple' ? TEMPLE : null };
+  built[name] = { B, baked, env, lamps, period: PERIOD, life: LIFE[name] ? LIFE[name](B.stack) : null, theme: name === 'temple' ? TEMPLE : null };
   return built[name];
 }
 
@@ -141,6 +145,8 @@ function sceneFor(name) {
         const tr0 = performance.now();
         const cr = canvas.getBoundingClientRect();
         const toFrame = (rect) => ({ x: (rect.left + rect.width / 2 - cr.left) / SCALE, y: (rect.bottom - cr.top) / SCALE });
+
+        T.life?.draw(r, t);
 
         // the explorer
         const er = explorerEl.getBoundingClientRect(), e = toFrame(er), cls = explorerEl.classList;

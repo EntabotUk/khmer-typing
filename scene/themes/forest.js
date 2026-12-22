@@ -4,7 +4,7 @@
 import { SANCTUARY, FALLEN_TEMPLE, GALLERY } from './forest-ruins.js';
 export const FOREST_PERIOD = 6144;
 
-export function forestPlan(W, H, P = FOREST_PERIOD) {
+export function forestPlan(W, H, P = FOREST_PERIOD, live = null) {   // live: collects the things that move, which are then not baked
   const ramps = {
     sky: [0x16281f, 0x23402d, 0x3b5f3f, 0x5f8250, 0x8ba566, 0xb6c680, 0xdde2a4, 0xf2f6c4],
     far: [0x7d9a66, 0x6a8a5c, 0x587a54], mid: [0x3f6248, 0x34543f],
@@ -90,6 +90,7 @@ export function forestPlan(W, H, P = FOREST_PERIOD) {
   // ---- bg1: (no near trunk where it would stand in front of a ruin at mid screen) the nearest trees, ferns and vines, almost black; a stream in the clearings
   const L1 = P * par.bg1, D = mat('front', 1), D2 = mat('front', 2);
   const streams = [[560, 900], [2060, 2380], [3500, 3860]];
+  if (live) live.streams.push(...streams);
   const dry = (x) => { let k = 1; for (const [a, b] of streams) k = Math.min(k, Math.max(0, Math.max(a - x, x - b) / 24)); return k; };
   box('bg1', 0, 127, lw('bg1'), H - 127, D2);
   for (const [a, b] of streams) {
@@ -101,7 +102,7 @@ export function forestPlan(W, H, P = FOREST_PERIOD) {
   for (let x = 330, k = 0; x < L1 - 60; k++, x += ri(k + 920, 300, 480)) if (Math.abs(x - 2930) > 90 && !SIGHTS.some(([, c, hw]) => Math.abs(x - (1.5 * c - 160)) < hw + 40)) trunk('bg1', x, ri(k + 900, 17, 25), 134, k * 7 + 2500, D);
   for (let k = 0; k < 64; k++) { const x = ri(k + 1000, 0, L1 - 1); if (dry(x) === 1) fern('bg1', x, 132, ri(k + 1100, 9, 17), k % 3 ? D : mat('front', 3), k * 11); }
   canopy('bg1', 11, 9, 9, D);
-  for (let k = 0; k < 30; k++) vine('bg1', ri(k + 1200, 0, L1 - 1), ri(k + 1250, 30, 70), D, k * 17 + 3);
+  for (let k = 0; k < 30; k++) { const x = ri(k + 1200, 0, L1 - 1), len = ri(k + 1250, 30, 70), seed = k * 17 + 3; if (live) live.vines.push([x, len, seed]); else vine('bg1', x, len, D, seed); }
   for (let k = 0; k < 9; k++) { const x = Math.round((k * L1) / 9) + ri(k + 1300, 0, 200); swag('bg1', x, x + ri(k + 1320, 70, 130), 8, ri(k + 1340, 10, 20), D); }
 
   // ---- play: the forest path
