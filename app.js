@@ -991,16 +991,28 @@ class TypingAdventureGame {
         this.obstacleFrameId = requestAnimationFrame(() => this.obstacleUpdateLoop());
     }
 
-    // Lesson 4: the letters and vowels already typed change colour on the word's sign
+    // Lesson 4 and the words of Lesson 2 (not its single vowels) show their progress letter by letter
+    hasWordProgress(obstacle) {
+        return ['vowels', 'subscripts'].includes(this.currentLesson) && !!obstacle && !!obstacle.sequence
+            && /[\u1780-\u17B3]/.test(obstacle.char);
+    }
+
+    // The letters and vowels already typed change colour on the word's sign
     showWordProgress(obstacle) {
-        if (this.currentLesson !== 'subscripts' || !obstacle || !obstacle.sequence) return;
+        if (!this.hasWordProgress(obstacle)) return;
         const label = obstacle.el.querySelector('.monster-label');
         if (label) WordProgress.paint(label, obstacle.sequence, obstacle.currentStrokeIndex);
+        // Lesson 2's tutorial shows its word a second time, in the box above the keyboard
+        const shown = this.isLesson2InstructionActive && this.dom.typingText.querySelector('.char-current');
+        if (shown) {
+            shown.style.display = 'inline-block';
+            WordProgress.paint(shown, obstacle.sequence, obstacle.currentStrokeIndex);
+        }
     }
 
     // Work out the next word's letters in a quiet moment, so the first key never waits for it
     prepareWordProgress(obstacle) {
-        if (this.currentLesson !== 'subscripts' || !obstacle || !obstacle.sequence) return;
+        if (!this.hasWordProgress(obstacle)) return;
         setTimeout(() => {
             const label = obstacle.el.isConnected && obstacle.el.querySelector('.monster-label');
             if (label) WordProgress.prepare(label, obstacle.sequence);

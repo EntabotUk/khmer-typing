@@ -650,9 +650,10 @@ body {
     pointer-events: none;
 }
 
-/* Lesson 4: the word drawn letter by letter, typed parts in green (word-progress.js) */
-.monster-label.in-progress {
-    color: transparent;
+/* Lessons 2 and 4: the word drawn letter by letter, typed parts in green (word-progress.js) */
+.in-progress {
+    color: transparent !important;
+    text-shadow: none;
 }
 
 .word-progress {
