@@ -650,7 +650,7 @@ body {
     pointer-events: none;
 }
 
-/* Lessons 2 to 4: the word drawn letter by letter, typed parts in green (word-progress.js) */
+/* The word drawn letter by letter, typed parts in green (word-progress.js) */
 .in-progress {
     color: transparent !important;
     text-shadow: none;
@@ -1432,8 +1432,9 @@ input:checked + .slider:before {
     transform: translateY(0);
 }
 
-/* Word lessons: the text to type runs as one pixel-framed strip right above the
-   keyboard, with the enemies lined up in the scene */
+/* Word lessons: the text to type runs as one pixel-framed strip above the scene, where
+   the enemies are lined up. Lesson 2's tutorial box stays under the scene. */
+.prompt-slab:not(.scene-strip), .guide-banner { order: 1; }
 .prompt-slab.scene-strip {
     min-height: 0;
     padding: 8px 12px;
@@ -1444,6 +1445,22 @@ input:checked + .slider:before {
 }
 .prompt-slab.scene-strip .typing-text-display {
     font-size: 1.6rem;
+    letter-spacing: 0;   /* the letters are coloured on a drawing of the word, which has no extra spacing */
+}
+.strip-word {
+    display: inline-block;
+    position: relative;
+}
+.strip-word.word-current {
+    color: var(--text-light);
+    padding: 0 6px;
+    outline: 3px solid var(--accent-gold);
+    outline-offset: 1px;
+}
+.strip-word.word-error {
+    color: #ff8c8c;
+    outline-color: var(--error-red);
+    background-color: rgba(255, 56, 56, 0.2);
 }
 .prompt-slab.scene-strip .char-current {
     outline: 3px solid var(--accent-gold);

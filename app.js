@@ -1010,6 +1010,39 @@ class TypingAdventureGame {
         }
     }
 
+    // The end (exclusive) of the word that starts at an index of the text; the index itself if it is a separator
+    wordEnd(from) {
+        let end = from;
+        while (end < this.textCodepoints.length && !this.isWordSeparator(this.textCodepoints[end])) end++;
+        return end;
+    }
+
+    // Lessons 5 to 7: the same letter by letter colours, on the current word of the strip above the scene
+    showStripProgress() {
+        const keysOf = (el) => {
+            const from = +el.dataset.from, keys = [];
+            let done = 0;
+            for (let i = from; i < this.wordEnd(from); i++) {
+                const o = this.activeObstacles && this.activeObstacles[i], char = this.textCodepoints[i];
+                const seq = o && o.sequence && o.char === char ? o.sequence : [char];
+                keys.push(...seq);
+                if (i < this.typedIndex) done += seq.length;
+                else if (i === this.typedIndex && seq.length > 1) done += o.currentStrokeIndex || 0;
+            }
+            return { keys, done };
+        };
+        const text = this.dom.typingText, current = text.querySelector('.word-current');
+        if (current) {
+            const { keys, done } = keysOf(current);
+            if (done) WordProgress.paint(current, keys, done);
+        }
+        // the words that come next are worked out in quiet moments, so no key waits for them
+        if (!current || +current.dataset.from === this.typedIndex) {
+            const next = [current, text.querySelector('.strip-word.char-future')].filter(Boolean);
+            setTimeout(() => next.forEach(el => { if (el.isConnected) WordProgress.prepare(el, keysOf(el).keys); }), 60);
+        }
+    }
+
     // Work out the next word's letters in a quiet moment, so the first key never waits for it
     prepareWordProgress(obstacle) {
         if (!this.hasWordProgress(obstacle)) return;
@@ -1122,8 +1155,19 @@ class TypingAdventureGame {
         // We want to highlight character-by-character based on typedIndex.
         // We will build the HTML string directly.
         let html = "";
+        const words = this.isWordLesson();
 
         for (let i = 0; i < this.textCodepoints.length; i++) {
+            // Word lessons: each word is one piece, so its letters join up as they should
+            const end = words ? this.wordEnd(i) : i;
+            if (end > i) {
+                const state = end <= this.typedIndex ? 'char-correct' : i > this.typedIndex ? 'char-future'
+                    : `word-current${this.typoAtIndex >= i && this.typoAtIndex === this.typedIndex ? ' word-error' : ''}`;
+                html += `<span class="strip-word ${state}" data-from="${i}">${this.textCodepoints.slice(i, end).join('')}</span>`;
+                i = end - 1;
+                continue;
+            }
+
             const char = this.textCodepoints[i];
             let classStr = "";
 
@@ -1150,8 +1194,8 @@ class TypingAdventureGame {
         // Conditionally hide the slab for Lesson 1 & 2
         const slabContainer = this.dom.typingText.parentElement;
 
-        // Word lessons: the text runs as one pixel-framed strip right above the keyboard
-        slabContainer.classList.toggle('scene-strip', this.isWordLesson());
+        // Word lessons: the text runs as one pixel-framed strip above the scene
+        slabContainer.classList.toggle('scene-strip', words);
         
         // Remove existing tutorial text if any
         const existingTutorial = slabContainer.querySelector('.tutorial-text');
@@ -1184,9 +1228,11 @@ class TypingAdventureGame {
             slabContainer.classList.remove('instruction-slide', 'hidden', 'active');
         }
 
+        if (words) this.showStripProgress();
+
         // After DOM update, slide the track to center the active target
         setTimeout(() => {
-            const currentEl = this.dom.typingText.querySelector('.char-current');
+            const currentEl = this.dom.typingText.querySelector('.char-current, .word-current');
             const slabWidth = this.dom.typingText.parentElement.offsetWidth;
 
             if (this.isLesson2InstructionActive) {
@@ -1547,6 +1593,7 @@ class TypingAdventureGame {
                 isSequenceMismatch = true;
             }
             if (isCorrect || isSubStrokeMatch) this.showWordProgress(activeObst);
+            if (isSubStrokeMatch && !isCorrect && this.isWordLesson()) this.showStripProgress();
         } else {
             // NIDA comma explicit check for legacy bypass, just in case
             if (currentLayoutMode === 'nida' && e.key === ',' && expectedChar && (expectedChar.includes('\u17BB') || expectedChar.includes('\u17C6') || expectedChar === 'ុំ')) {
