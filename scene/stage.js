@@ -35,7 +35,7 @@ const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 const FOREST_LIVE = { vines: [], streams: [] }, VILLAGE_LIVE = { clouds: [], palms: [], houses: [], crown: null }, CAUSEWAY_LIVE = { clouds: [], vines: [], crowns: [], flames: [], water: [], woods: [], folk: {} };
 const PLANS = { temple: () => hallsPlan(VIEW_W, VIEW_H), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE), causeway: () => causewayPlan(VIEW_W, VIEW_H, PERIODS.causeway, CAUSEWAY_LIVE) };
 /** per theme: what moves in its background, drawn every frame at the depth of the background planes */
-const LIFE = { temple: (stack) => createHallsLife(stack, PERIODS.temple, VIEW_W), forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H), causeway: (stack) => createCausewayLife(CAUSEWAY_LIVE, stack, PERIODS.causeway, VIEW_W) };
+const LIFE = { temple: (stack, baked) => createHallsLife(stack, PERIODS.temple, VIEW_W, baked.layers), forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H), causeway: (stack) => createCausewayLife(CAUSEWAY_LIVE, stack, PERIODS.causeway, VIEW_W) };
 const LIT = { causeway: () => [rampFrom([0x1e140c, 0x3e2a18, 0x604228, 0x84603c, 0xa07a4c], 6), [0xa37b56, 0x765036]] };   // causeway: the browns its stone takes in the evening light
 /** the temple's rooms come as a picture: fetched right away; without it Lesson 5 keeps the old CSS scene */
 const halls = loadHalls().catch((err) => { console.warn('[pixel-stage] no halls:', err); delete PLANS.temple; });
@@ -143,7 +143,7 @@ function* buildSteps(name) {
   const lamps = B.lamps.map((l) => ({ ...l, lin: hexToLinear(l.color), p: B.stack.planes.find((p) => p.name === l.layer)?.parallax ?? 1 }));
   PERF.builds[name] = [t1 - t0, t2 - t1, t3 - t2, performance.now() - t3].map(Math.round);
   console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms (blockout ${Math.round(t1 - t0)}, palette ${Math.round(t2 - t1)}, bake ${Math.round(t3 - t2)}, light ${Math.round(performance.now() - t3)})`);
-  built[name] = { B, baked, env, lamps, period: PERIOD, life: LIFE[name] ? LIFE[name](B.stack) : null };
+  built[name] = { B, baked, env, lamps, period: PERIOD, life: LIFE[name] ? LIFE[name](B.stack, baked) : null };
   return built[name];
 }
 
@@ -167,7 +167,7 @@ function sceneFor(name) {
         const target = worldX();
         let d = target - camX;
         if (stageEl.dataset.walk !== walk || Math.abs(d) > PERIOD * 4) {   // a level was entered: be there at once
-          walk = stageEl.dataset.walk; camX = target; d = 0; }
+          walk = stageEl.dataset.walk; camX = target; d = 0; T.life?.scatter?.(); }
         camX += d * Math.min(1, dt * 9);
         camera.x = Math.round(((camX % PERIOD) + PERIOD) % PERIOD);
       },
@@ -175,8 +175,6 @@ function sceneFor(name) {
         const tr0 = performance.now();
         const cr = canvas.getBoundingClientRect();
         const toFrame = (rect) => ({ x: (rect.left + rect.width / 2 - cr.left) / SCALE, y: (rect.bottom - cr.top) / SCALE });
-
-        T.life?.draw(r, t);
 
         // the explorer
         const er = explorerEl.getBoundingClientRect(), e = toFrame(er), cls = explorerEl.classList;
@@ -189,8 +187,12 @@ function sceneFor(name) {
         p.turn = 1;
         p.breath = Math.sin(t * 2.2);
         p.blink = (t % 3.7) < 0.12 ? 1 : 0;
+        // in the temple a torch is held out in front: higher at rest, thrust forward at an enemy
+        const thrust = p.bow > 0 ? 4 : 0, handU = 8 + thrust, handV = 15 + (moving ? Math.round(Math.sin(t * 12.5) * 0.7) : Math.round(p.breath * 0.4)) - thrust;
+        p.hands[0] = name === 'temple' ? handU : NaN; p.hands[1] = name === 'temple' ? handV : NaN;
         hero.build();
         const hx = Math.round(e.x) + camera.x, hy = Math.min(FLOOR_Y, Math.round(e.y) - 0);
+        T.life?.draw(r, t, { x: hx - camera.x + handU, y: hy - handV });
         hero.draw(r, hx, hy);
         // a soft warm light that goes with the explorer, so the hero always reads
         r.addLight({ x: hx + 4, y: hy - 22, color: hexToLinear(0xffe0b0), intensity: 0.7, radius: 60, kind: 'point', soft: true, important: true });

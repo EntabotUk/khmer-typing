@@ -1,15 +1,15 @@
 // Lesson 5 scene: a walk through the inside of the temple by night. The entrance with the last sunlight, the moonlit gallery, the
 // hall of carvings, the shrine of Vishnu, and the stairs going down into the flooded depths; then round to the entrance again.
 //
-// The rooms are drawn beforehand, lit and all, in halls.png (rows: 0-137 the rooms with holes where the outside shows, 138-275 what
-// changes when a torch flares, 276-425 the view outside, 426-437 the front of the floor). They go onto the engine's planes dot by
-// dot, as 'unlit' colours: what is in the picture is what is seen. Everything that moves is in halls-life.js.
+// The rooms are drawn beforehand in halls.png (rows: 0-137 the rooms with every flame out and holes where the outside shows, then
+// eight times 138 rows with what changes under torchlight, weak to strong, 1242-1391 the view outside, 1392-1403 the front of the floor).
+// They go onto the engine's planes dot by dot, as 'unlit' colours: what is in the picture is what is seen. halls-light.js lets the
+// light of the torches and lanterns fall on them; everything that moves is in halls-life.js.
 import { materialId } from '../engine/pixelcore.js';
 import { COLORS } from './halls-data.js';
 export const FLAME = [0x8a2c10, 0xe0641c, 0xffb43c, 0xfff3cf];   // the only colours not in the picture
 export const HALLS_PERIOD = 4416;
-const ROOMS = HALLS_PERIOD * 0.75, OUTSIDE = HALLS_PERIOD * 0.5, SHEET_W = HALLS_PERIOD, SHEET_H = 438, TALL = 138;
-export const FLARE = TALL;   // the row of the sheet where the flared torchlight starts
+const ROOMS = HALLS_PERIOD * 0.75, OUTSIDE = HALLS_PERIOD * 0.5, SHEET_W = HALLS_PERIOD, SHEET_H = 1404, TALL = 138;
 
 /** the picture's dots, 4 bytes each; loaded once */
 let dots = null;
@@ -40,7 +40,7 @@ export function hallsPlan(W, H, P = HALLS_PERIOD) {
 /** the stage that puts the picture on the planes, in pieces so the page keeps running */
 export const paintHalls = (layerOf) => ({ name: 'halls', *paint(ctx) {
   const mat = materialId({ unlit: true });
-  for (const [plane, row, y0, rows, loop] of [['bg2', 276, 0, 150, OUTSIDE], ['bg1', 0, 0, TALL, ROOMS], ['play', 426, TALL, 12, HALLS_PERIOD]]) {
+  for (const [plane, row, y0, rows, loop] of [['bg2', 1242, 0, 150, OUTSIDE], ['bg1', 0, 0, TALL, ROOMS], ['play', 1392, TALL, 12, HALLS_PERIOD]]) {
     const pb = ctx.layers[layerOf[plane]], z = ctx.defs[layerOf[plane]].z;
     for (let y = 0; y < rows; y++) {
       pb.brush({ z, occ: 0, emis: 0, nx: 0, ny: 0, mat, ztest: false });

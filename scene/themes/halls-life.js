@@ -1,12 +1,13 @@
-// What moves on the Lesson 5 walk: torches, birds at sunset, bats across the moonlit windows, dust in the light, the water, mist
+// What moves on the Lesson 5 walk: the torch in the explorer's hand, lanterns left on the floor, birds at sunset, bats across the moonlit windows, dust in the light, the water, mist
 // that thickens the deeper you go, and the small animals of the temple: rats on the floor, frogs by the pool, a sleeping cat.
 // Everything is drawn per frame on the depth of a background plane, so it sits behind the words and the enemies.
 import { liveStyle, materialId } from '../engine/pixelcore.js';
-import { dotAt, FLARE, FLAME } from './halls.js';
+import { dotAt, FLAME } from './halls.js';
+import { createHallsLight } from './halls-light.js';
 
 const EMBER = [0xe0641c, 0xffb43c], TEAL = [0x10575d, 0x177876, 0x25998c, 0x44bda2, 0x7cdcb9, 0xb8f2d4], WATER = [0x04141c, 0x072630, 0x0b3c46, 0x10575d, 0x177876, 0x25998c, 0x44bda2, 0x7cdcb9, 0xb8f2d4, 0xeffff0];
 const DUST = [0x567092, 0x7b96b2, 0xaac3d2], GOLD = [0xab6832, 0xcf8d47, 0xeab56a], BAT = 0x06080f, BIRD = 0x120a0a, STAR = [0x7b96b2, 0xdcebea], CAT = [0x382c34, 0x745046, 0xb0866c];
-const TORCHES = [[1280, 69], [1460, 69], [1640, 69], [1820, 69], [2000, 69], [2674, 69]], SHRINE = 2320, SLEEPER = [2438, 134], POOL = [2846, 3254, 107, 134];
+const SHRINE = 2320, SLEEPER = [2438, 134], POOL = [2846, 3254, 107, 134];
 // [from, to, floor row, seed, big]
 const RATS = [[70, 360, 131, 3], [390, 600, 127, 8], [690, 930, 130, 12], [900, 1230, 133, 17, 1], [1320, 1600, 131, 23, 1], [1500, 1960, 133, 29, 1], [1700, 1970, 130, 34, 1], [2040, 2250, 131, 41], [2480, 2620, 130, 47], [2690, 2740, 133, 52]];
 const FROGS = [[2812, 133, 1], [2838, 130, -1], [3266, 132, -1]];
@@ -17,39 +18,60 @@ const FROG_C = { d: 0x103c34, b: 0x307a54, l: 0x70b470, e: 0xfff3cf }, FROG = ['
 const rnd = (n) => { n = Math.imul((n + 77) ^ (n >>> 15), 0x45d9f3b); n = Math.imul(n ^ (n >>> 13), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const mod = (a, b) => ((a % b) + b) % b, clamp = (v) => Math.max(0, Math.min(1, v));
 
-/** @param {any} stack @param {number} P loop @param {number} W view width */
-export function createHallsLife(stack, P, W) {
+/** @param {any} stack @param {number} P loop @param {number} W view width @param {any[]} baked the painted planes */
+export function createHallsLife(stack, P, W, baked) {
   const zOf = (name) => stack.layers.find((l) => l.name === name).z, mat = materialId({ unlit: true });
   const at = (z, par) => ({ par, z, loop: P * par, S: liveStyle({ z, occ: 0, emis: 0, emisGI: 0, outline: null, shade: 'flat', mat }) });
-  const wall = at(zOf('bg1') - 0.006, 0.75), front = at(zOf('bg1') - 0.012, 0.75), out = at(zOf('bg2') - 0.006, 0.5), over = at(zOf('bg1') - 0.02, 0.75);   // over: in front of the mist
+  const wall = at(zOf('bg1') - 0.006, 0.75), front = at(zOf('bg1') - 0.012, 0.75), out = at(zOf('bg2') - 0.006, 0.5), over = at(zOf('bg1') - 0.02, 0.75), held = at(0.02, 1);   // over: in front of the mist, held: beside the explorer
   let b = null, cam = 0;
   const plane = (L) => b.style(L.S), sx = (L, x, margin = 60) => mod(x - cam * L.par + margin, L.loop) - margin;   // plane px to screen px, wrapped
   const rect = (x, y, w, h, c) => b.rect(Math.round(cam + x), Math.round(y), w, h, c);
   const seen = (L, x, m = 60) => { const s = sx(L, x, m); return s < W + m ? s : null; };
 
-  // where each torch's light changes when it flares: runs of dots, sorted by how far they are from the flame
-  const flares = TORCHES.map(([tx, ty]) => {
-    const runs = [];
-    for (let y = 8; y < 134; y++) for (let x = tx - 88; x < tx + 88;) {
-      const X = mod(x, wall.loop), c = dotAt(X, y + FLARE); let n = 1; if (c < 0) { x++; continue; }
-      while (n < 24 && dotAt(mod(x + n, wall.loop), y + FLARE) === c) n++;
-      const d = Math.hypot(x + n / 2 - tx, (y - ty + 8) * 1.1); if (d < 88 && n > 1) runs.push([d + rnd(x * 7 + y * 131) * 14, x - tx, y, n, c]); x += n;
+  // the flames that light the walls: the explorer's torch, the one on the wall by the flooded stairs, the lanterns still burning
+  const light = createHallsLight(baked.find((l) => l.name === stack.layers.find((q) => q.name === 'bg1').name), wall.loop);
+  const torch = { x: 0, y: 100, r: 100, power: 0 }, sconce = { x: 2674, y: 62, r: 78, power: 1 };
+  /** @type {any[]} */ let lanterns = [];
+  /** a level begins: the lanterns lie somewhere else */
+  function scatter() {
+    lanterns = []; const R = Math.random;
+    for (let x = 60 + R() * 60; x < 2730; x += 95 + R() * 120) {
+      if (Math.abs(x - SHRINE) < 62 || Math.abs(x - SLEEPER[0]) < 34 || x > 2640 && x < 2700) continue;   // not on the statue's steps, the cat or the stairs
+      lanterns.push({ x: Math.round(x), y: 129 + Math.floor(R() * 4), dir: R() < 0.5 ? 1 : -1, lit: R() < 0.55, seed: Math.floor(R() * 99) });
     }
-    return runs.sort((p, q) => p[0] - q[0]);
-  });
+    if (!lanterns.some((l) => l.lit && l.x > 1300 && l.x < 1960)) lanterns.filter((l) => l.x > 1300 && l.x < 1960).slice(1, 2).forEach((l) => { l.lit = true; });   // the dark hall never without one
+    light.set([torch, sconce, ...lanterns.filter((l) => l.lit).map((l) => ({ x: l.x - 3 * l.dir, y: l.y - 3, r: 38, power: 0.95 }))]);
+  }
+  scatter();
 
   function flame(x, y, t, i) {
     const f = Math.sin(t * 9 + i * 2) + Math.sin(t * 14.3 + i * 5), lean = f > 1.1 ? 1 : f < -1.2 ? -1 : 0, tall = Math.round((11 + (f > -0.4 ? 1 : 0) + (f > 1 ? 1 : 0)));
     for (let k = 0; k < tall; k++) { const u = k / tall, w = Math.max(1, Math.round((1 - u) * 8 * (u < 0.15 ? 0.75 : 1))), X = x + (u > 0.5 ? lean : 0); rect(X - (w >> 1) - 1, y - k, w + 2, 1, FLAME[0]); rect(X - (w >> 1), y - k, w, 1, FLAME[1]); if (w > 2) rect(X - ((w - 2) >> 1), y - k, w - 2, 1, FLAME[2]); if (w > 4) rect(X - ((w - 4) >> 1), y - k, w - 4, 1, FLAME[3]); }
   }
-  function torches(t) {
-    TORCHES.forEach(([tx, y], i) => {
-      const x = seen(wall, tx, 100); if (x === null) return;
-      const f = clamp(0.36 + 0.3 * Math.sin(t * 5.1 + i * 2.3) + 0.22 * Math.sin(t * 11.7 + i * 4)), reach = 14 + Math.round(f * 5) * 11;
-      plane(wall); for (const [d, dx, ry, n, c] of flares[i]) { if (d > reach) break; const X = x + dx; if (X < W && X + n > 0) rect(X, ry, n, 1, c); }
-      plane(front); flame(x, y, t, i);
-      for (let k = 0; k < 5; k++) { const u = mod(t * (0.35 + k * 0.03) + k / 5 + i * 0.3, 1); if (u < 0.85) rect(x + Math.sin(u * 7 + k * 2 + i) * 6 * u, y - 9 - u * 30, 1, 1, EMBER[u > 0.45 ? 0 : 1]); }
-    });
+  function wallTorch(t) {
+    const x = seen(wall, sconce.x, 120); if (x === null) return;
+    light.move(sconce, sconce.x, sconce.y, 0.92 + Math.round(Math.sin(t * 5.1) * 1.4 + Math.sin(t * 11.7)) * 0.05);
+    plane(front); flame(x, 69, t, 0);
+    for (let k = 0; k < 5; k++) { const u = mod(t * (0.35 + k * 0.03) + k / 5, 1); if (u < 0.85) rect(x + Math.sin(u * 7 + k * 2) * 6 * u, 60 - u * 30, 1, 1, EMBER[u > 0.45 ? 0 : 1]); }
+  }
+  /** the torch: hand = where the explorer's hand is on the screen */
+  function handTorch(t, hand) {
+    const hx = Math.round(hand.x), hy = Math.round(hand.y);
+    light.move(torch, mod(Math.round(cam * 0.75) + hx + 2, wall.loop), 100, 1.06 + Math.round(Math.sin(t * 6.3) * 1.3 + Math.sin(t * 13.1)) * 0.03);
+    plane(held); rect(hx, hy - 6, 2, 10, 0x5c301c); rect(hx - 1, hy - 7, 4, 2, 0x824825); flame(hx + 1, hy - 8, t, 3);
+    for (let k = 0; k < 3; k++) { const u = mod(t * (0.5 + k * 0.04) + k / 3, 1); if (u < 0.8) rect(hx + 1 - u * 9 + Math.sin(u * 8 + k * 2) * 3, hy - 17 - u * 20, 1, 1, EMBER[u > 0.4 ? 0 : 1]); }
+  }
+  const LAMP = ['mm................', 'mMmmmmmmmMm.......', 'mMoyyymyyoMMm.....', 'mMyYYymYYyMMMm....', 'mMyYYYmYYyMMMMm...', 'mMyYYYmYYyMMMMMkk.', 'mMyYYymYYyMMMMm..k', 'mMoyyymyyoMMMMm..k', 'mMmmmmmmmMMMMmmkk.', 'mmmmmmmmmmmmmm....'];
+  const LIT = [0xffb43c, 0xf8d99a].map((y) => ({ m: 0x382c34, M: 0x745046, k: 0x745046, o: 0xe0641c, y, Y: 0xfff3cf })), OUT = { m: 0x131b30, M: 0x3c5174, k: 0x3c5174, o: 0x0b1020, y: 0x131b30, Y: 0x1d2944 };
+  const dim = (c, f) => (Math.round((c >> 16) * f) << 16) | (Math.round(((c >> 8) & 255) * f) << 8) | Math.round((c & 255) * f);
+  function lying(t) {
+    plane(over);
+    for (const l of lanterns) {
+      const x = seen(over, l.x); if (x === null) continue;
+      // its shadow: the stone under it and round its edges is darker, so it rests on the floor
+      for (const [dy, half, f] of [[-1, 10, 0.5], [0, 11, 0.34], [1, 10, 0.3], [2, 7, 0.5]]) for (let i = -half; i <= half; i++) { const c = light.colorAt(l.x + i, l.y + dy); if (c >= 0) rect(x + i, l.y + dy, 1, 1, dim(c, f)); }
+      sprite(LAMP, x, l.y, l.dir, l.lit ? LIT[Math.sin(t * 7 + l.seed) + Math.sin(t * 11 + l.seed * 2) > 0.6 ? 0 : 1] : OUT);
+    }
   }
   const wings = (x, y, up, c) => { rect(x - 1, y, 2, 2, c); rect(x - 4, y + (up ? -1 : 0), 3, 1, c); rect(x + 1, y + (up ? -1 : 0), 3, 1, c); rect(x - 6, y + (up ? -2 : 1), 2, 1, c); rect(x + 4, y + (up ? -2 : 1), 2, 1, c); };
   function outside(t) {   // behind the walls: birds going home before the sun, stars and bats behind the bars
@@ -110,11 +132,16 @@ export function createHallsLife(stack, P, W) {
   function mist(r, t) {
     const fx = r.fx, n = 23, gap = front.loop / n;
     fx.style({ blend: 'alpha', lit: false, gain: 1, z: front.z - 0.004, air: true });
-    fx.veilStyle({ levels: 3, cell: [48, 9], wrap: 23, grain: 0.55, edge: 0.8, dither: 0.2, parallax: front.par });
+    fx.veilStyle({ levels: 4, cell: [48, 9], wrap: 23, grain: 0.6, edge: 0.85, dither: 0.3, parallax: front.par });
     for (let k = 0; k < n; k++) {
-      const lx = k * gap + 40, x = sx(front, lx, 220); if (x > W + 220) continue; const u = clamp((lx - 420) / 2300) * clamp((3312 - lx) / 160), a = (0.05 + u * 0.36) * (lx > 1230 && lx < 2060 ? 0.55 : lx > 2800 && lx < 3290 ? 0 : Math.abs(lx - SLEEPER[0]) < 130 ? 0.45 : 1); if (a < 0.08) continue;
-      fx.veil(Math.round(cam + x), 129, 130, 7 + u * 6, lx > 2560 ? 0x44bda2 : lx > 2060 ? 0x5a8a9a : 0x7b8fb0, a, t * 3, 0);
+      const lx = k * gap + 40, x = sx(front, lx, 240); if (x > W + 240 || lx > 2790 && lx < 3290) continue; const u = clamp((lx - 420) / 2300), hall = lx > 1230 && lx < 2700;
+      fx.veil(Math.round(cam + x), 126, 150, 8 + u * 4, lx > 2560 ? 0x44bda2 : 0x7b8fb0, hall ? 0.15 : 0.06 + u * 0.3, t * 3, 0);
+      if (hall && k % 2) fx.veil(Math.round(cam + x + 50), 108, 130, 16, 0x567092, 0.17, t * 2 + 40, 0);   // a thinner bank, higher up
     }
   }
-  return { draw(r, t) { b = r.batch; cam = Math.round(r.camera.x); outside(t); torches(t); water(t); bats(t); dust(t); cat(t); rats(t); frogs(t); mist(r, t); } };
+  return {
+    scatter,
+    /** @param {any} r @param {number} t @param {{ x: number, y: number }} hand the explorer's hand on the screen */
+    draw(r, t, hand) { b = r.batch; cam = Math.round(r.camera.x); light.use(r); outside(t); wallTorch(t); handTorch(t, hand); water(t); bats(t); dust(t); cat(t); lying(t); rats(t); frogs(t); mist(r, t); },
+  };
 }
