@@ -11,7 +11,7 @@
 // than 2 x VIEW_H, the top (sky / ceiling) is cut, never the floor or the characters.
 
 import {
-  createApp, createVirtualInput, blockoutScene, bakeScene, buildPalette, registerPalette, hexToLinear, rampFrom,
+  createApp, createVirtualInput, blockoutScene, bakeSceneSteps, buildPalette, registerPalette, prebuildPaletteLUT, hexToLinear, rampFrom,
   createBiped, cycle, areasFromEmitters, mixRamps, setFrame, createContext, prelinkPrograms,
 } from './engine/pixelcore.js';
 import { createRenderer } from './engine/gfx/renderer.js';
@@ -92,15 +92,32 @@ function worldX() {
 // ---- one scene per theme ------------------------------------------------------------------------------------------
 const built = {};
 const PERF = { render: 0, frames: 0, builds: {}, switches: {} };
+const building = {};
+/** the scene of a theme, now: finishes on the spot what prepareTheme() has begun */
 function buildTheme(name) {
-  if (built[name]) return built[name];
+  const it = built[name] ? null : building[name] ??= buildSteps(name);
+  while (!built[name]) it.next();
+  return built[name];
+}
+/** let the page breathe (draw, take keys) before the next piece of work */
+const breathe = () => new Promise((ok) => setTimeout(ok, 0));
+/** the same scene prepared in small pieces, so typing and the picture never stop for it */
+async function prepareTheme(name) {
+  const it = built[name] ? null : building[name] ??= buildSteps(name);
+  while (!built[name]) { it.next(); await breathe(); }
+  await prebuildPaletteLUT(name);
+}
+function* buildSteps(name) {
   const plan = PLANS[name](), PERIOD = PERIODS[name];
+  yield;
   const t0 = performance.now();
   const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
+  yield;
   const t1 = performance.now();
   registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS.filter((r) => !UNUSED[name]?.includes(r)), ...(LIT[name] ? LIT[name]() : [])] }));
   const t2 = performance.now();
-  const baked = bakeScene({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed });
+  const baked = yield* bakeSceneSteps({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed, budgetMs: 8 });
+  yield;
   const t3 = performance.now();
   const areas = [];
   for (const l of baked.layers) {
@@ -186,18 +203,21 @@ function sceneFor(name) {
 await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 300)));
 const T0 = performance.now();
 let app = null;
+const first = PLANS[themeOf()] ? themeOf() : 'forest';
 try {
   // 'gi' (light bouncing between surfaces) is left out: these flat evening scenes hardly show it, and in Chrome on
   // Windows its programs alone froze the page for more than a minute. The rest is built before the first frame,
   // in the background, so the menu and the typing never wait for it.
-  const rendererOptions = { nopasses: 'gi', depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false };
+  // (the first theme is prepared meanwhile: the one of the lesson on show, so nothing is made and thrown away)
+  await prepareTheme(first);
+  const rendererOptions = { nopasses: 'gi', depth: buildTheme(first).B.stack.depth, scale: SCALE, autoResize: false };
   const spare = document.createElement('canvas');
   await prelinkPrograms(createContext(canvas).gl, () => createRenderer(spare, { width: VIEW_W, height: VIEW_H, ...rendererOptions }));
   spare.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
     scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village'), causeway: sceneFor('causeway') },
-    initial: 'temple',
+    initial: first,
     input: createVirtualInput(['none']),
     rendererOptions,
   });
@@ -209,7 +229,7 @@ try {
 }
 
 if (app) {
-  let current = 'temple';
+  let current = first;
   const sync = () => {
     const theme = themeOf();
     const on = !!PLANS[theme];
@@ -228,9 +248,14 @@ if (app) {
   // the first frame is on the canvas after this: until then the stage stays dark instead of showing the old art
   requestAnimationFrame(() => requestAnimationFrame(() => stageEl.classList.remove('pixel-loading')));
   // build the other themes' scenes while the browser is idle, one at a time, so a lesson change never waits for one
-  const rest = Object.keys(PLANS).filter((n) => !built[n]);
-  const warm = () => { const n = rest.shift(); if (!n) return; buildTheme(n); app.renderer.preloadPalette?.(n); window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 50); };
-  window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 50);
+  (async () => {
+    for (const n of Object.keys(PLANS)) {
+      if (n === first) continue;
+      await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 2000 }) : setTimeout(ok, 50)));
+      await prepareTheme(n);
+      app.renderer.preloadPalette?.(n);
+    }
+  })();
   console.info(`[pixel-stage] ready in ${Math.round(performance.now() - T0)} ms`);
 }
 window.pixelStage = { app, built, PERF, readyMs: performance.now() - T0 };

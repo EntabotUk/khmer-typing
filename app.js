@@ -991,9 +991,9 @@ class TypingAdventureGame {
         this.obstacleFrameId = requestAnimationFrame(() => this.obstacleUpdateLoop());
     }
 
-    // Lesson 4 and the words of Lesson 2 (not its single vowels) show their progress letter by letter
+    // Lesson 4 and the words of Lessons 2 and 3 (not their single vowels) show their progress letter by letter
     hasWordProgress(obstacle) {
-        return ['vowels', 'subscripts'].includes(this.currentLesson) && !!obstacle && !!obstacle.sequence
+        return ['vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson) && !!obstacle && !!obstacle.sequence
             && /[\u1780-\u17B3]/.test(obstacle.char);
     }
 

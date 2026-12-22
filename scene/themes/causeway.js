@@ -46,13 +46,15 @@ export function causewayPlan(W, H, P = CAUSEWAY_PERIOD, live = null) {
   // a sheet: a plane drawn dot by dot first, then handed over as runs (the engine paints small shapes over large ones,
   // whatever order they come in, so things that overlap closely are put together here)
   const sheet = (pl) => {
-    const loop = P * par[pl], from = START * par[pl], S = new Map(), dot = (x, y, m) => { x -= from; if (y >= 0 && y < H) S.set(y * 8192 + (((x % loop) + loop) % loop), m); };
+    const loop = P * par[pl], from = START * par[pl], row = loop + 1, S = new Uint8Array(row * H), used = [null], num = new Map();   // S: the number of each dot's material, 0 = nothing
+    const dot = (x, y, m) => { if (y < 0 || y >= H) return; let n = num.get(m); if (!n) { n = used.push(m) - 1; num.set(m, n); } S[y * row + ((((x - from) % loop) + loop) % loop)] = n; };
     const fill = (x, y, w, h, m) => { for (let r = Math.round(y); r < Math.round(y + h); r++) for (let q = Math.round(x); q < Math.round(x + w); q++) dot(q, r, m); };
     return { fill, disc: (cx, cy, rx, ry, m) => { for (let r = -ry; r <= ry; r++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (r / ry) ** 2))); fill(cx - w, cy + r, w * 2, 1, m); } },
       rows: (rows, x, foot, ramp) => { const x0 = Math.round(x - Math.max(...rows.map((r) => r.length)) / 2); rows.forEach((row, y) => [...row].forEach((t, q) => { if (t !== ' ') dot(x0 + q, foot - rows.length + y, mat(ramp, +t - 1)); })); },
       done: () => {
-        const runs = new Map(); for (const [key, m] of S) { if (key % 8192 && S.get(key - 1) === m) continue; let n = 1; while (S.get(key + n) === m) n++; runs.set(key, [n, m]); }
-        for (const key of [...runs.keys()].sort((a, b) => a - b)) { const r = runs.get(key); if (!r) continue; let h = 1; for (let q; (q = runs.get(key + h * 8192)) && q[0] === r[0] && q[1] === r[1]; h++) runs.delete(key + h * 8192); box(pl, key % 8192, Math.floor(key / 8192), r[0], h, r[1]); }
+        const len = new Uint16Array(row * H);   // the length of the run that starts at each dot
+        for (let y = 0; y < H; y++) for (let k = y * row, end = k + loop; k < end;) { const m = S[k]; let n = 1; while (S[k + n] === m && k + n < end) n++; if (m) len[k] = n; k += n; }
+        for (let k = 0; k < len.length; k++) { const n = len[k]; if (!n) continue; let h = 1; for (let q; len[q = k + h * row] === n && S[q] === S[k]; h++) len[q] = 0; box(pl, k % row, Math.floor(k / row), n, h, used[S[k]]); }
       } };
   };
 
