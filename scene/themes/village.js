@@ -11,13 +11,19 @@ function makePlan({ W, H, P = 256, seed = 1, ramps, planes, light, build }) {
   const shapes = [], lamps = [];
   let n = 0;
   const parOf = Object.fromEntries(planes.map((p) => [p.name, p.parallax ?? 1]));
-  const lw = (plane) => (plane === 'sky' ? W : Math.ceil(P * (parOf[plane] ?? 1)) + W);
-  const add = (kind) => (plane, x, y, w, h, rest) => {
-    const L = lw(plane);
-    shapes.push({ id: `${plane}-${n++}`, plane, shape: { box: [x / L, y / H, w / L, h / H], ...(kind ? { kind } : {}) }, ...rest });
+  // Everything on a scrolling plane is placed in 0..loop and drawn again one loop over, so the end of the walk is the
+  // picture at its start and the wrap cannot be seen. lw is that loop; the sky stands still and is one view wide.
+  const lw = (plane) => (plane === 'sky' ? W : P * (parOf[plane] ?? 1));
+  const full = (plane) => (plane === 'sky' ? W : lw(plane) + W);
+  const put = (plane, x0, x1, make) => {
+    const L = full(plane), loop = lw(plane);
+    for (const d of plane === 'sky' ? [0] : [-loop, 0, loop]) if (x1 + d > 0 && x0 + d < L) shapes.push({ id: `${plane}-${n++}`, plane, ...make(d, L) });
   };
-  const outline = (plane, pts, rest) => { const L = lw(plane); shapes.push({ id: `${plane}-${n++}`, plane, shape: { outline: pts.map(([x, y]) => [x / L, y / H]) }, ...rest }); };
-  const lamp = (plane, x, y, color, radius) => lamps.push({ x: x / lw(plane), y: y / H, plane, color, radius });
+  const add = (kind) => (plane, x, y, w, h, rest) => {
+    put(plane, x, x + w, (d, L) => ({ shape: { box: [(x + d) / L, y / H, w / L, h / H], ...(kind ? { kind } : {}) }, ...rest }));
+  };
+  const outline = (plane, pts, rest) => { const xs = pts.map((p) => p[0]); put(plane, Math.min(...xs), Math.max(...xs), (d, L) => ({ shape: { outline: pts.map(([x, y]) => [(x + d) / L, y / H]) }, ...rest })); };
+  const lamp = (plane, x, y, color, radius) => lamps.push({ x: x / full(plane), y: y / H, plane, color, radius });
   const api = { box: add(null), ell: add('ellipse'), outline, lamp, lw, W, H, P };
   build(api);
   const colors = [...new Set(Object.values(ramps).flat())];
@@ -54,7 +60,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     { name: 'bg1', depth: 0.33, parallax: 0.75, value: [10, 50] },
     { name: 'bg2', depth: 0.6, parallax: 0.5, value: [6, 60] },
     { name: 'bg3', depth: 0.85, parallax: 0.25, value: [8, 75] },
-    { name: 'sky', depth: 1, parallax: 0, value: [20, 96] },
+    { name: 'sky', depth: 1, parallax: 1e-6, value: [20, 96] }   // it stands still (the engine reads a parallax of 0 as its default 0.05, which would slide the sun along and make it jump at the loop),
   ], light: {
     key: { azimuth: 95, elevation: 12, behind: true, color: 0xffb060, intensity: 1.0 }, fill: { near: 0.4, far: 0.5 }, haze: { color: 0xc06a3c, from: 0.05, to: 0.22 } },
   build({ box, ell, outline, lw }) {
@@ -65,17 +71,17 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
       outline(plane, pts.map(([x, y]) => [x + (j(Math.round(y), 3) - 1), ly + (ly - y) * 0.9]), sil('refl', 1));
     };
     // ---- sky: bands from a dusky top down to a burning horizon, a halo round the sun, cloud banks lit from below
-    const SUNX = Math.round(W * 0.58), SUNY = HZ - 14;
+    const SUNX = Math.round(W * 0.58), SKYX = Math.round(W * 0.76), SUNY = HZ - 14;
     const skyBands = [[0, 18, 0, 0], [18, 14, 1, 0], [32, 14, 2, 10], [46, 14, 3, 25], [60, 14, 4, 45], [74, 12, 5, 70], [86, HZ - 86 + 2, 6, 95]];
     for (const [y, h, b, e] of skyBands) box('sky', 0, y, W, h, { role: 'mass', form: { kind: 'flat' }, material: M('sky', b, { emis: e }) });
-    for (const [r, b, e] of [[110, 5, 80], [70, 6, 110], [40, 6, 140]]) ell('sky', SUNX - r, SUNY - r * 0.55, r * 2, r * 1.1, { role: 'light', form: { kind: 'flat' }, material: M('sky', b, { emis: e }) });
+    for (const [r, b, e] of [[110, 5, 80], [70, 6, 110], [40, 6, 140]]) ell('sky', SKYX - r * 1.4, SUNY - r * 0.55, r * 2.8, r * 1.1, { role: 'light', form: { kind: 'flat' }, material: M('sky', b, { emis: e }) });
     for (let i = 0; i < 12; i++) {
       const x = j(i * 5 + 1, W + 80) - 40, y = 6 + j(i * 3 + 2, 58), w = 60 + j(i, 110), h = 4 + j(i + 9, 6);
       const lit = y > 40 ? 4 : y > 22 ? 3 : 1;
       ell('sky', x, y, w, h, { role: 'mass', form: { kind: 'flat' }, material: M('cloud', Math.max(0, lit - 1), { emis: lit * 12 }) });
       ell('sky', x + 6, y + h * 0.55, w - 12, 2, { role: 'mass', form: { kind: 'flat' }, material: M('cloud', lit, { emis: 20 + lit * 15 }) });
     }
-    ell('sky', SUNX - 9, SUNY - 9, 18, 18, { role: 'light', form: { kind: 'flat' }, material: M('sun', 1, { emis: 160 }) });
+    ell('sky', SKYX - 13, SUNY - 9, 26, 18, { role: 'light', form: { kind: 'flat' }, material: M('sun', 1, { emis: 160 }) });
     // ---- bg3: the moat (the sky again, brightest at the far bank), the temple, far palms, all mirrored
     const L3 = lw('bg3');
     const bands = [[HZ, 3, 4, 90], [HZ + 3, 4, 3, 60], [HZ + 7, 6, 3, 35], [HZ + 13, 8, 2, 15], [HZ + 21, 40, 1, 0]];
@@ -218,8 +224,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     };
     village(120, 520, 1);
     village(2560, 3000, 2);
-    village(3200, 3640, 3);
-    for (const x of [700, 2300, 3100]) shadeTree(x, 50 + j(x, 14), 40 + j(x * 3, 12));   // lone trees between
+    for (const x of [700, 2300]) shadeTree(x, 50 + j(x, 14), 40 + j(x * 3, 12));   // lone trees between
     // ---- bg1: the flooded paddy in front: sky-coloured water, rows of young rice, low dikes, the sun's glint
     const L1 = lw('bg1'), PAD = HZ + 19;
     const padBands = [[PAD, 3, 4, 60], [PAD + 3, 5, 3, 40], [PAD + 8, 30, 2, 15]];

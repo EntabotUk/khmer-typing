@@ -306,7 +306,7 @@ function splitPlanes(plan) {
  * Options for layerStack from a plan: its planes behind the play plane (spread evenly in the plan's order, so any
  * depths load), up to two in front, a sky, and the haze. The play layer is named 'surface'.
  * @param {any} plan @returns {{ planes: { name: string, depth: number, parallax?: number }[], near: { name: string, z: number, parallax: number }[],
- *   sky: boolean, haze: Record<string, any>, quiet: boolean, fog?: false }}
+ *   sky: boolean | { parallax: number } (a plan's own sky parallax is kept), haze: Record<string, any>, quiet: boolean, fog?: false }}
  */
 export function planStack(plan) {
   const { sky, back, front } = splitPlanes(plan);
@@ -325,7 +325,7 @@ export function planStack(plan) {
   if (in01(hz.to)) haze.to = Math.min(0.97, Math.max(0.01, hz.to));
   if (in01(hz.from)) haze.from = Math.min(haze.to ?? 0.7, Math.max(0.005, hz.from));
   // tones read from a picture already hold its haze: no depth fog on top (the haze is then what stack.tone() bakes)
-  return { planes, near, sky: !!sky, haze, quiet: true, ...(plan.tones === 'seen' ? { fog: false } : {}) };
+  return { planes, near, sky: sky && isNum(sky.parallax) && sky.parallax > 0 ? { parallax: sky.parallax } : !!sky, haze, quiet: true, ...(plan.tones === 'seen' ? { fog: false } : {}) };
 }
 
 const lin1 = (/** @type {number} */ c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };

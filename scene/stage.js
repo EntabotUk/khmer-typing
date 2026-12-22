@@ -15,16 +15,17 @@ import {
   createBiped, cycle, areasFromEmitters, mixRamps, setFrame,
 } from './engine/pixelcore.js';
 import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
+import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
 import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
 import { createEnemies, ENEMY_RAMPS } from './enemies.js';
 
 export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
 /** world px each theme's background repeats over: the camera wraps by it, so the scene never ends */
-const PERIODS = { temple: 512, village: VILLAGE_PERIOD };
+const PERIODS = { temple: 512, forest: FOREST_PERIOD, village: VILLAGE_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
-const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
+const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
 const LIT = { temple: () => templeLitRamps(mixRamps) };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
@@ -58,6 +59,7 @@ const FORCED = new URLSearchParams(location.search).get('pxtheme');   // dev: sh
 function themeOf() {
   if (FORCED) return FORCED;
   if (stageEl.classList.contains('theme-temple')) return 'temple';
+  if (stageEl.classList.contains('theme-forest')) return 'forest';
   if (stageEl.classList.contains('theme-village')) return 'village';
   if (stageEl.classList.contains('theme-lake')) return 'lake';
   return 'jungle';
@@ -172,7 +174,7 @@ let app = null;
 try {
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
-    scenes: { temple: sceneFor('temple'), village: sceneFor('village') },
+    scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village') },
     initial: 'temple',
     input: createVirtualInput(['none']),
     rendererOptions: { depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false },
