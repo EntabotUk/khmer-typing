@@ -770,13 +770,13 @@ class TypingAdventureGame {
     }
 
     // Lessons have their own scenes: Basic Consonants walks through deep jungle past
-    // overgrown temples, Dependent Vowels walks through a village with the temple in the
+    // overgrown temples, Dependent and Independent Vowels walk through a village with the temple in the
     // distance, Common Words is in temple ruins, Paragraphs under the lake, and Endless changes scene
     // with every new line of words. A theme with no pixel scene yet uses the CSS jungle.
     applySceneTheme() {
         let theme = 'jungle';
         if (this.currentLesson === 'consonants') theme = 'forest';
-        else if (this.currentLesson === 'vowels') theme = 'village';
+        else if (['vowels', 'independent_vowels'].includes(this.currentLesson)) theme = 'village';
         else if (this.currentLesson === 'words') theme = 'temple';
         else if (this.currentLesson === 'sentences') theme = 'lake';
         else if (this.currentLesson === 'endless') {
