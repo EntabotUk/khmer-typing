@@ -650,6 +650,16 @@ body {
     pointer-events: none;
 }
 
+/* Lesson 4: the word drawn letter by letter, typed parts in green (word-progress.js) */
+.monster-label.in-progress {
+    color: transparent;
+}
+
+.word-progress {
+    position: absolute;
+    color: #4aeb6b;
+}
+
 /* --- Prompt Slab --- */
 .prompt-slab {
     position: relative;

@@ -991,6 +991,22 @@ class TypingAdventureGame {
         this.obstacleFrameId = requestAnimationFrame(() => this.obstacleUpdateLoop());
     }
 
+    // Lesson 4: the letters and vowels already typed change colour on the word's sign
+    showWordProgress(obstacle) {
+        if (this.currentLesson !== 'subscripts' || !obstacle || !obstacle.sequence) return;
+        const label = obstacle.el.querySelector('.monster-label');
+        if (label) WordProgress.paint(label, obstacle.sequence, obstacle.currentStrokeIndex);
+    }
+
+    // Work out the next word's letters in a quiet moment, so the first key never waits for it
+    prepareWordProgress(obstacle) {
+        if (this.currentLesson !== 'subscripts' || !obstacle || !obstacle.sequence) return;
+        setTimeout(() => {
+            const label = obstacle.el.isConnected && obstacle.el.querySelector('.monster-label');
+            if (label) WordProgress.prepare(label, obstacle.sequence);
+        }, 60);
+    }
+
     // Only show targets whose label fits fully before the right pillar; the rest fade
     // in as the explorer advances
     updateObstacleVisibility() {
@@ -1193,6 +1209,10 @@ class TypingAdventureGame {
         if (this.activeObstacles && this.typedIndex < this.activeObstacles.length) {
             const activeObstacle = this.activeObstacles[this.typedIndex];
             char = activeObstacle.char;
+            if (!activeObstacle.currentStrokeIndex) {
+                this.prepareWordProgress(activeObstacle);
+                this.prepareWordProgress(this.activeObstacles[this.typedIndex + 1]);
+            }
 
             let hasShortcut = false;
             if (activeLayoutData) {
@@ -1514,6 +1534,7 @@ class TypingAdventureGame {
             } else {
                 isSequenceMismatch = true;
             }
+            if (isCorrect || isSubStrokeMatch) this.showWordProgress(activeObst);
         } else {
             // NIDA comma explicit check for legacy bypass, just in case
             if (currentLayoutMode === 'nida' && e.key === ',' && expectedChar && (expectedChar.includes('\u17BB') || expectedChar.includes('\u17C6') || expectedChar === 'ុំ')) {
