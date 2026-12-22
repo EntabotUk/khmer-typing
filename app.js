@@ -781,7 +781,7 @@ class TypingAdventureGame {
 
     // Lessons have their own scenes: Basic Consonants walks through deep jungle past
     // overgrown temples, Dependent and Independent Vowels walk through a village with the temple in the
-    // distance, Common Words is in temple ruins, Paragraphs under the lake, and Endless changes scene
+    // distance, Common Words is in temple ruins, Paragraphs on the temple roof at sunrise ('lake' brings back its underwater scene), and Endless changes scene
     // with every new line of words. A theme with no pixel scene yet uses the CSS jungle.
     applySceneTheme() {
         let theme = 'jungle';
@@ -789,14 +789,14 @@ class TypingAdventureGame {
         else if (['vowels', 'independent_vowels'].includes(this.currentLesson)) theme = 'village';
         else if (this.currentLesson === 'subscripts') theme = 'causeway';
         else if (this.currentLesson === 'words') theme = 'temple';
-        else if (this.currentLesson === 'sentences') theme = 'lake';
+        else if (this.currentLesson === 'sentences') theme = 'roof';
         else if (this.currentLesson === 'endless') {
             const cycle = ['jungle', 'temple', 'lake'];
             this.endlessScene = ((this.endlessScene ?? -1) + 1) % cycle.length;
             theme = cycle[this.endlessScene];
         }
         const stage = this.dom.explorer.parentElement;
-        stage.classList.remove('theme-jungle', 'theme-forest', 'theme-village', 'theme-causeway', 'theme-temple', 'theme-lake');
+        stage.classList.remove('theme-jungle', 'theme-forest', 'theme-village', 'theme-causeway', 'theme-temple', 'theme-roof', 'theme-lake');
         stage.classList.add('theme-' + theme);
         this.sceneTheme = theme;
     }
@@ -816,6 +816,7 @@ class TypingAdventureGame {
         const kinds = {
             jungle: ['robot-sentinel', 'golem', 'cyber-crate'],
             temple: ['bat', 'golem', 'bat', 'cyber-crate'],
+            roof: ['golem', 'bat', 'cyber-crate'],
             lake: ['fish', 'crab', 'jelly']
         }[this.sceneTheme] || ['robot-sentinel', 'golem', 'cyber-crate'];
         const stage = this.dom.explorer.parentElement;

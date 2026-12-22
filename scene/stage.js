@@ -17,6 +17,8 @@ import {
 import { createRenderer } from './engine/gfx/renderer.js';
 import { hallsPlan, paintHalls, loadHalls, HALLS_PERIOD } from './themes/halls.js';
 import { createHallsLife } from './themes/halls-life.js';
+import { roofPlan, paintRoof, loadRoof, ROOF_PERIOD } from './themes/roof.js';
+import { createRoofLife } from './themes/roof-life.js';
 import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
 import { createForestLife } from './themes/forest-life.js';
 import { createVillageLife } from './themes/village-life.js';
@@ -28,17 +30,18 @@ import { createEnemies, ENEMY_RAMPS, BATFUR, BATWING } from './enemies.js';
 export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
 /** world px each theme's background repeats over: the camera wraps by it, so the scene never ends */
-const PERIODS = { temple: HALLS_PERIOD, forest: FOREST_PERIOD, village: VILLAGE_PERIOD, causeway: CAUSEWAY_PERIOD };
+const PERIODS = { temple: HALLS_PERIOD, forest: FOREST_PERIOD, village: VILLAGE_PERIOD, causeway: CAUSEWAY_PERIOD, roof: ROOF_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
 // what each plan leaves to be drawn moving
 const FOREST_LIVE = { vines: [], streams: [] }, VILLAGE_LIVE = { clouds: [], palms: [], houses: [], crown: null }, CAUSEWAY_LIVE = { clouds: [], vines: [], crowns: [], flames: [], water: [], woods: [], folk: {} };
-const PLANS = { temple: () => hallsPlan(VIEW_W, VIEW_H), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE), causeway: () => causewayPlan(VIEW_W, VIEW_H, PERIODS.causeway, CAUSEWAY_LIVE) };
+const PLANS = { temple: () => hallsPlan(VIEW_W, VIEW_H), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE), causeway: () => causewayPlan(VIEW_W, VIEW_H, PERIODS.causeway, CAUSEWAY_LIVE), roof: () => roofPlan(VIEW_W, VIEW_H) };
 /** per theme: what moves in its background, drawn every frame at the depth of the background planes */
-const LIFE = { temple: (stack, baked) => createHallsLife(stack, PERIODS.temple, VIEW_W, baked.layers), forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H), causeway: (stack) => createCausewayLife(CAUSEWAY_LIVE, stack, PERIODS.causeway, VIEW_W) };
+const LIFE = { temple: (stack, baked) => createHallsLife(stack, PERIODS.temple, VIEW_W, baked.layers), forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H), causeway: (stack) => createCausewayLife(CAUSEWAY_LIVE, stack, PERIODS.causeway, VIEW_W), roof: (stack) => createRoofLife(stack, PERIODS.roof, VIEW_W) };
 const LIT = { causeway: () => [rampFrom([0x1e140c, 0x3e2a18, 0x604228, 0x84603c, 0xa07a4c], 6), [0xa37b56, 0x765036]] };   // causeway: the browns its stone takes in the evening light
 /** the temple's rooms come as a picture: fetched right away; without it Lesson 5 keeps the old CSS scene */
 const halls = loadHalls().catch((err) => { console.warn('[pixel-stage] no halls:', err); delete PLANS.temple; });
+const roof = loadRoof().catch((err) => { console.warn('[pixel-stage] no roof:', err); delete PLANS.roof; });   // the same for Lesson 6
 /** colours a theme leaves out because nothing in it uses them: no bats stand on the causeway, and their reds would tint its stone */
 const UNUSED = { causeway: [BATFUR, BATWING] };
 
@@ -76,6 +79,7 @@ function themeOf() {
   if (stageEl.classList.contains('theme-forest')) return 'forest';
   if (stageEl.classList.contains('theme-village')) return 'village';
   if (stageEl.classList.contains('theme-causeway')) return 'causeway';
+  if (stageEl.classList.contains('theme-roof')) return 'roof';
   if (stageEl.classList.contains('theme-lake')) return 'lake';
   return 'jungle';
 }
@@ -116,6 +120,7 @@ function* buildSteps(name) {
   const t0 = performance.now();
   const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
   if (name === 'temple') B.stages.push(paintHalls(B.layerOf));
+  if (name === 'roof') B.stages.push(paintRoof(B.layerOf));
   yield;
   const t1 = performance.now();
   registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS.filter((r) => !UNUSED[name]?.includes(r)), ...(LIT[name] ? LIT[name]() : [])] }));
@@ -209,7 +214,7 @@ function sceneFor(name) {
 await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 300)));
 const T0 = performance.now();
 let app = null;
-await halls;
+await halls; await roof;
 const first = PLANS[themeOf()] ? themeOf() : 'forest';
 try {
   // 'gi' (light bouncing between surfaces) is left out: these flat evening scenes hardly show it, and in Chrome on
@@ -223,7 +228,7 @@ try {
   spare.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
-    scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village'), causeway: sceneFor('causeway') },
+    scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village'), causeway: sceneFor('causeway'), roof: sceneFor('roof') },
     initial: first,
     input: createVirtualInput(['none']),
     rendererOptions,

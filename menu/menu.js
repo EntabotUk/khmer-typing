@@ -7,7 +7,7 @@
         { key: 'independent_vowels', no: '3', km: 'ស្រៈពេញតួ', en: 'Independent Vowels', sample: 'ឥ ឦ ឧ ឯ ឲ', at: 285 },
         { key: 'subscripts', no: '4', km: 'ជើងព្យញ្ជនៈ', en: 'Consonant Subscripts', sample: 'ខ្មែរ · ភ្នំពេញ', at: 315 },
         { key: 'words', no: '5', km: 'ពាក្យទូទៅ', en: 'Common Words', sample: 'Whole words, one after another', at: 304 },
-        { key: 'sentences', no: '6', km: 'កថាខណ្ឌ', en: 'Paragraphs', sample: 'Real text with both kinds of space', at: 106 },
+        { key: 'sentences', no: '6', km: 'កថាខណ្ឌ', en: 'Paragraphs', sample: 'Real text with both kinds of space', at: 392 },
         { key: 'endless', no: '∞', km: 'ផ្សងព្រេងគ្មានទីបញ្ចប់', en: 'Endless Adventure', sample: 'Keep going for as long as you can', at: 418 },
     ];
     const $ = (id) => document.getElementById(id);
