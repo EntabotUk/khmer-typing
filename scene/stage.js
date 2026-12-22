@@ -15,15 +15,16 @@ import {
   createBiped, cycle, areasFromEmitters, mixRamps, setFrame,
 } from './engine/pixelcore.js';
 import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
+import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
 import { createEnemies, ENEMY_RAMPS } from './enemies.js';
 
 export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
-/** world px the background repeats over: the camera wraps by it, so the scene never ends */
-export const PERIOD = 512;
+/** world px each theme's background repeats over: the camera wraps by it, so the scene never ends */
+const PERIODS = { temple: 512, village: VILLAGE_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
-const PLANS = { temple: templePlan(VIEW_W, VIEW_H, PERIOD) };
+const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
 const LIT = { temple: () => templeLitRamps(mixRamps) };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
@@ -57,6 +58,7 @@ const FORCED = new URLSearchParams(location.search).get('pxtheme');   // dev: sh
 function themeOf() {
   if (FORCED) return FORCED;
   if (stageEl.classList.contains('theme-temple')) return 'temple';
+  if (stageEl.classList.contains('theme-village')) return 'village';
   if (stageEl.classList.contains('theme-lake')) return 'lake';
   return 'jungle';
 }
@@ -78,7 +80,7 @@ const built = {};
 const PERF = { render: 0, frames: 0 };
 function buildTheme(name) {
   if (built[name]) return built[name];
-  const plan = PLANS[name];
+  const plan = PLANS[name](), PERIOD = PERIODS[name];
   const t0 = performance.now();
   const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
   registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS, ...(LIT[name] ? LIT[name]() : [])] }));
@@ -102,7 +104,7 @@ function buildTheme(name) {
   const env = B.stack.apply({ ...B.env, palette: name, areas, areaGlow: { wobble: 0 }, bloom: { halo: 0 }, lights: { dither: 0.02 } });
   const lamps = B.lamps.map((l) => ({ ...l, lin: hexToLinear(l.color), p: B.stack.planes.find((p) => p.name === l.layer)?.parallax ?? 1 }));
   console.info(`[pixel-stage] ${name} built in ${Math.round(performance.now() - t0)} ms`);
-  built[name] = { B, baked, env, lamps, theme: name === 'temple' ? TEMPLE : null };
+  built[name] = { B, baked, env, lamps, period: PERIOD, theme: name === 'temple' ? TEMPLE : null };
   return built[name];
 }
 
@@ -111,7 +113,7 @@ function sceneFor(name) {
     const T = buildTheme(name);
     const hero = createExplorer();
     const enemies = createEnemies(stageEl);
-    const camera = { x: 0, y: 0 };
+    const camera = { x: 0, y: 0 }, PERIOD = T.period;
     let camX = 0, t = 0;
     return {
       camera,
@@ -166,7 +168,7 @@ let app = null;
 try {
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
-    scenes: { temple: sceneFor('temple') },
+    scenes: { temple: sceneFor('temple'), village: sceneFor('village') },
     initial: 'temple',
     input: createVirtualInput(['none']),
     rendererOptions: { depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false },
@@ -178,12 +180,17 @@ try {
 }
 
 if (app) {
-  let current = 'temple';
+  let current = 'temple', pending = null;
   const sync = () => {
     const theme = themeOf();
     const on = !!PLANS[theme];
     stageEl.classList.toggle('pixel-on', on);
-    if (on && theme !== current) { app.switchTo(theme); current = theme; }
+    // a theme's scene is built the first time it is needed, when the browser is idle (it takes a moment)
+    if (on && theme !== current && !pending) {
+      pending = theme;
+      const go = () => { buildTheme(theme); app.switchTo(theme); current = theme; pending = null; };
+      window.requestIdleCallback ? requestIdleCallback(go, { timeout: 500 }) : setTimeout(go, 0);
+    }
     requestAnimationFrame(sync);
   };
   app.start();
