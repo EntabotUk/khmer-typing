@@ -777,6 +777,7 @@ class TypingAdventureGame {
         let theme = 'jungle';
         if (this.currentLesson === 'consonants') theme = 'forest';
         else if (['vowels', 'independent_vowels'].includes(this.currentLesson)) theme = 'village';
+        else if (this.currentLesson === 'subscripts') theme = 'causeway';
         else if (this.currentLesson === 'words') theme = 'temple';
         else if (this.currentLesson === 'sentences') theme = 'lake';
         else if (this.currentLesson === 'endless') {
@@ -785,7 +786,7 @@ class TypingAdventureGame {
             theme = cycle[this.endlessScene];
         }
         const stage = this.dom.explorer.parentElement;
-        stage.classList.remove('theme-jungle', 'theme-forest', 'theme-village', 'theme-temple', 'theme-lake');
+        stage.classList.remove('theme-jungle', 'theme-forest', 'theme-village', 'theme-causeway', 'theme-temple', 'theme-lake');
         stage.classList.add('theme-' + theme);
         this.sceneTheme = theme;
     }

@@ -19,20 +19,26 @@ import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
 import { createForestLife } from './themes/forest-life.js';
 import { createVillageLife } from './themes/village-life.js';
 import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
-import { createEnemies, ENEMY_RAMPS } from './enemies.js';
+import { causewayPlan, CAUSEWAY_PERIOD } from './themes/causeway.js';
+import { createCausewayLife } from './themes/causeway-life.js';
+import { createEnemies, ENEMY_RAMPS, BATFUR, BATWING } from './enemies.js';
 
 export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
 /** world px each theme's background repeats over: the camera wraps by it, so the scene never ends */
-const PERIODS = { temple: 512, forest: FOREST_PERIOD, village: VILLAGE_PERIOD };
+const PERIODS = { temple: 512, forest: FOREST_PERIOD, village: VILLAGE_PERIOD, causeway: CAUSEWAY_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
 // what each plan leaves to be drawn moving
-const FOREST_LIVE = { vines: [], streams: [] }, VILLAGE_LIVE = { clouds: [], palms: [], houses: [], crown: null };
-const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE) };
+const FOREST_LIVE = { vines: [], streams: [] }, VILLAGE_LIVE = { clouds: [], palms: [], houses: [], crown: null }, CAUSEWAY_LIVE = { clouds: [], vines: [], crowns: [], flames: [], water: [], woods: [], folk: {} };
+const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE), causeway: () => causewayPlan(VIEW_W, VIEW_H, PERIODS.causeway, CAUSEWAY_LIVE) };
 /** per theme: what moves in its background, drawn every frame at the depth of the background planes */
-const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H) };
-const LIT = { temple: () => templeLitRamps(mixRamps) };
+const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H), causeway: (stack) => createCausewayLife(CAUSEWAY_LIVE, stack, PERIODS.causeway, VIEW_W) };
+const LIT = { temple: () => templeLitRamps(mixRamps), causeway: () => [rampFrom([0x1e140c, 0x3e2a18, 0x604228, 0x84603c, 0xa07a4c], 6), [0xa37b56, 0x765036]] };   // causeway: the browns its stone takes in the evening light
+/** colours a theme leaves out because nothing in it uses them: no bats stand on the causeway, and their reds would tint its stone */
+const UNUSED = { causeway: [BATFUR, BATWING] };
+/** themes that tell a walk from a set beginning: they start there the first time, then go on from where the player left */
+const WALKED = { causeway: 0 };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
 const SKIN = rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6);
@@ -67,6 +73,7 @@ function themeOf() {
   if (stageEl.classList.contains('theme-temple')) return 'temple';
   if (stageEl.classList.contains('theme-forest')) return 'forest';
   if (stageEl.classList.contains('theme-village')) return 'village';
+  if (stageEl.classList.contains('theme-causeway')) return 'causeway';
   if (stageEl.classList.contains('theme-lake')) return 'lake';
   return 'jungle';
 }
@@ -92,7 +99,7 @@ function buildTheme(name) {
   const t0 = performance.now();
   const B = blockoutScene(plan, { view: [VIEW_W, VIEW_H], figures: false });
   const t1 = performance.now();
-  registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS, ...(LIT[name] ? LIT[name]() : [])] }));
+  registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS.filter((r) => !UNUSED[name]?.includes(r)), ...(LIT[name] ? LIT[name]() : [])] }));
   const t2 = performance.now();
   const baked = bakeScene({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed });
   const t3 = performance.now();
@@ -126,7 +133,8 @@ function sceneFor(name) {
     const hero = createExplorer();
     const enemies = createEnemies(stageEl);
     const camera = { x: 0, y: 0 }, PERIOD = T.period;
-    let camX = 0, t = 0;
+    const from = name in WALKED ? worldX() - WALKED[name] : 0;
+    let camX = name in WALKED ? WALKED[name] : 0, t = 0;
     return {
       camera,
       enter() {
@@ -137,7 +145,8 @@ function sceneFor(name) {
       update(dt) {
         t += dt;
         // ease toward the game's scroll (the CSS used a 0.45 s ease-out), wrapped by the period
-        const target = worldX();
+        const target = worldX() - from;
+        if (name in WALKED) WALKED[name] = target;
         let d = target - camX;
         if (Math.abs(d) > PERIOD * 4) { camX = target; d = 0; }
         camX += d * Math.min(1, dt * 9);
@@ -182,7 +191,7 @@ let app = null;
 try {
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
-    scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village') },
+    scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village'), causeway: sceneFor('causeway') },
     initial: 'temple',
     input: createVirtualInput(['none']),
     rendererOptions: { depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false },
