@@ -17,6 +17,7 @@ import {
 import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
 import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
 import { createForestLife } from './themes/forest-life.js';
+import { createVillageLife } from './themes/village-life.js';
 import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
 import { createEnemies, ENEMY_RAMPS } from './enemies.js';
 
@@ -26,10 +27,11 @@ setFrame(VIEW_W, VIEW_H);
 const PERIODS = { temple: 512, forest: FOREST_PERIOD, village: VILLAGE_PERIOD };
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
-const FOREST_LIVE = { vines: [], streams: [] };   // what the forest plan leaves to be drawn moving
-const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village) };
+// what each plan leaves to be drawn moving
+const FOREST_LIVE = { vines: [], streams: [] }, VILLAGE_LIVE = { clouds: [], palms: [], houses: [], crown: null };
+const PLANS = { temple: () => templePlan(VIEW_W, VIEW_H, PERIODS.temple), forest: () => forestPlan(VIEW_W, VIEW_H, PERIODS.forest, FOREST_LIVE), village: () => villagePlan(VIEW_W, VIEW_H, PERIODS.village, VILLAGE_LIVE) };
 /** per theme: what moves in its background, drawn every frame at the depth of the background planes */
-const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H) };
+const LIFE = { forest: (stack) => createForestLife(FOREST_LIVE, stack, PERIODS.forest, VIEW_W, VIEW_H), village: (stack) => createVillageLife(VILLAGE_LIVE, stack, PERIODS.village, VIEW_W, VIEW_H) };
 const LIT = { temple: () => templeLitRamps(mixRamps) };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------

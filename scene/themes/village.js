@@ -34,7 +34,8 @@ const M = (ramp, body, extra = {}) => ({ ramp, body, cast: 'none', ...extra });
 
 // 2. Temple in the distance: Angkor at sunrise. Five lotus towers and sugar palms against a burning sky, all mirrored
 // in the moat; the explorer walks the causeway in front.
-export function villagePlan(W, H, P = VILLAGE_PERIOD) {
+// live: collects the things that move (village-life.js draws them), which are then not baked
+export function villagePlan(W, H, P = VILLAGE_PERIOD, live = null) {
   const ramps = {
     sky: [0x2a1a26, 0x4e2a30, 0x8a4434, 0xc4683a, 0xe8964a, 0xf6c060, 0xfce49a],
     cloud: [0x2e1a22, 0x4e2a2c, 0x7c3e34, 0xb45c3c, 0xe48a4e],
@@ -50,7 +51,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     stone: [0x2a1a16, 0x48302a, 0x6c4a3a, 0x94684c, 0xb88a5e],
   };
   const HZ = 98;
-  // the loop is long (VILLAGE_PERIOD px of walking): the temple shows across the moat for about a fifth of it, the
+  // the loop is long (VILLAGE_PERIOD px of walking): the temple shows across the moat for about half of it, the
   // rest is village, palms and rice fields. TEMPLE is its place on the far plane (bg3, a quarter speed): it comes into
   // view about 700 px into the walk and stays until about 3200.
   const TEMPLE = 730;   // the horizon / far bank: where the temple stands and the water starts
@@ -60,7 +61,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     { name: 'bg1', depth: 0.33, parallax: 0.75, value: [10, 50] },
     { name: 'bg2', depth: 0.6, parallax: 0.5, value: [6, 60] },
     { name: 'bg3', depth: 0.85, parallax: 0.25, value: [8, 75] },
-    { name: 'sky', depth: 1, parallax: 1e-6, value: [20, 96] }   // it stands still (the engine reads a parallax of 0 as its default 0.05, which would slide the sun along and make it jump at the loop),
+    { name: 'sky', depth: 1, parallax: 1e-6, value: [20, 96] },   // it stands still (the engine reads a parallax of 0 as its default 0.05, which would slide the sun along and make it jump at the loop)
   ], light: {
     key: { azimuth: 95, elevation: 12, behind: true, color: 0xffb060, intensity: 1.0 }, fill: { near: 0.4, far: 0.5 }, haze: { color: 0xc06a3c, from: 0.05, to: 0.22 } },
   build({ box, ell, outline, lw }) {
@@ -78,6 +79,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     for (let i = 0; i < 12; i++) {
       const x = j(i * 5 + 1, W + 80) - 40, y = 6 + j(i * 3 + 2, 58), w = 60 + j(i, 110), h = 4 + j(i + 9, 6);
       const lit = y > 40 ? 4 : y > 22 ? 3 : 1;
+      if (live) { live.clouds.push([x, y, w, h, lit]); continue; }
       ell('sky', x, y, w, h, { role: 'mass', form: { kind: 'flat' }, material: M('cloud', Math.max(0, lit - 1), { emis: lit * 12 }) });
       ell('sky', x + 6, y + h * 0.55, w - 12, 2, { role: 'mass', form: { kind: 'flat' }, material: M('cloud', lit, { emis: 20 + lit * 15 }) });
     }
@@ -86,7 +88,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     const L3 = lw('bg3');
     const bands = [[HZ, 3, 4, 90], [HZ + 3, 4, 3, 60], [HZ + 7, 6, 3, 35], [HZ + 13, 8, 2, 15], [HZ + 21, 40, 1, 0]];
     for (const [y, h, b, e] of bands) box('bg3', 0, y, L3, h, { role: 'mass', form: { kind: 'flat' }, material: M('water', b, { emis: e }) });
-    for (let k = 0; k < 8; k++) {   // the sun's path on the water: short bright strokes, narrowing toward us
+    if (!live) for (let k = 0; k < 8; k++) {   // the sun's path on the water: short bright strokes, narrowing toward us
       const w = 18 - k * 1.5 + j(k, 5);
       box('bg3', SUNX - w / 2 + (j(k * 3, 5) - 2), HZ + 2 + k * 3, w, 1, { role: 'light', form: { kind: 'flat' }, material: M('glint', k < 3 ? 1 : 0, { emis: 110 - k * 10 }) });
     }
@@ -127,6 +129,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     });
     const palmMat = { role: 'mass', form: { kind: 'flat' }, material: M('palm', 0) };
     const palm = (plane, x, base, h, near, lean, flip) => {
+      if (near && live) { live.palms.push([x, base, h, lean, flip]); live.crown = CROWN_NEAR; return; }
       const mask = near ? CROWN_NEAR : CROWN_FAR, cw = mask[0].length, top = base - h;
       const tw = near ? 2 : 1;
       for (let y = top + mask.length - 2; y < base; y++) {   // the trunk, leaning a pixel or two over its height
@@ -190,6 +193,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     const glow = { role: 'light', form: { kind: 'flat' }, material: M('glint', 0, { emis: 80 }) };
     const ground = FIELD + 4;
     const house = (x, w, flip, lit) => {   // x = left edge; w = 22..34
+      live?.houses.push([x, w, lit, ground]);
       const floor = ground - 9, wallTop = floor - 9, roofTop = wallTop - Math.round(w * 0.5);
       for (const px of [1, Math.round(w / 2) - 1, w - 3]) box('bg2', x + px, floor, 2, ground - floor, dark);   // stilts
       box('bg2', x - 1, floor, w + 2, 2, dark);                                                            // the floor
@@ -229,7 +233,7 @@ export function villagePlan(W, H, P = VILLAGE_PERIOD) {
     const L1 = lw('bg1'), PAD = HZ + 19;
     const padBands = [[PAD, 3, 4, 60], [PAD + 3, 5, 3, 40], [PAD + 8, 30, 2, 15]];
     for (const [y, h, b, e] of padBands) box('bg1', 0, y, L1, h, { role: 'mass', form: { kind: 'flat' }, material: M('water', b, { emis: e }) });
-    for (let k = 0; k < 6; k++) {
+    if (!live) for (let k = 0; k < 6; k++) {
       const w = 16 - k * 2 + j(k, 4), x0 = 0;
       box('bg1', SUNX - w / 2 + j(k * 7, 3) - 1, PAD + 1 + k * 2, w, 1, { role: 'light', form: { kind: 'flat' }, material: M('glint', k < 2 ? 1 : 0, { emis: 90 - k * 12 }) });
     }
