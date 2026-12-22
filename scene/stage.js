@@ -12,8 +12,9 @@
 
 import {
   createApp, createVirtualInput, blockoutScene, bakeScene, buildPalette, registerPalette, hexToLinear, rampFrom,
-  createBiped, cycle, areasFromEmitters, mixRamps, setFrame,
+  createBiped, cycle, areasFromEmitters, mixRamps, setFrame, createContext, prelinkPrograms,
 } from './engine/pixelcore.js';
+import { createRenderer } from './engine/gfx/renderer.js';
 import { templePlan, templeLitRamps, TEMPLE } from './themes/temple.js';
 import { forestPlan, FOREST_PERIOD } from './themes/forest.js';
 import { createForestLife } from './themes/forest-life.js';
@@ -186,12 +187,19 @@ await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() 
 const T0 = performance.now();
 let app = null;
 try {
+  // 'gi' (light bouncing between surfaces) is left out: these flat evening scenes hardly show it, and in Chrome on
+  // Windows its programs alone froze the page for more than a minute. The rest is built before the first frame,
+  // in the background, so the menu and the typing never wait for it.
+  const rendererOptions = { nopasses: 'gi', depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false };
+  const spare = document.createElement('canvas');
+  await prelinkPrograms(createContext(canvas).gl, () => createRenderer(spare, { width: VIEW_W, height: VIEW_H, ...rendererOptions }));
+  spare.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   app = await createApp({
     canvas, width: VIEW_W, height: VIEW_H, seed: 7,
     scenes: { temple: sceneFor('temple'), forest: sceneFor('forest'), village: sceneFor('village'), causeway: sceneFor('causeway') },
     initial: 'temple',
     input: createVirtualInput(['none']),
-    rendererOptions: { depth: buildTheme('temple').B.stack.depth, scale: SCALE, autoResize: false },
+    rendererOptions,
   });
 } catch (err) {
   // no WebGL2 (or the engine failed): the game keeps its old CSS scene

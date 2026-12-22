@@ -154,6 +154,9 @@ void main() {
  * @returns {Program}
  */
 export function createProgram(gl, vsSource, fsSource, name = 'program') {
+  if (collecting) { collecting.push([withDefines(gl, vsSource), withDefines(gl, fsSource)]); return /** @type {any} */ ({ program: null, loc: {}, attr: {}, use() {}, set() {} }); }
+  const key = withDefines(gl, vsSource) + withDefines(gl, fsSource), ready = PRELINKED.get(gl)?.get(key);
+  if (ready) { PRELINKED.get(gl)?.delete(key); if (gl.getProgramParameter(ready, gl.LINK_STATUS)) return describeProgram(gl, ready); }
   const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource, name + '.vs');
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource, name + '.fs');
   const program = /** @type {WebGLProgram} */ (gl.createProgram());
@@ -167,7 +170,55 @@ export function createProgram(gl, vsSource, fsSource, name = 'program') {
   }
   gl.deleteShader(vs);
   gl.deleteShader(fs);
+  return describeProgram(gl, program);
+}
 
+// ---- building the programs ahead, without stopping the page (added for this game) -------------------------------------
+// Direct3D (Chrome on Windows) needs seconds for the large light programs, and asking for the result of one stops the
+// page until it is there. prelinkPrograms() finds out which programs a renderer will ask for, has the driver build them
+// all at once in the background, and waits for them with timers; createProgram() then takes them ready-made.
+/** @type {Array<[string, string]>|null} */ let collecting = null;
+/** @type {WeakMap<object, Map<string, WebGLProgram>>} */ const PRELINKED = new WeakMap();
+
+/** @param {WebGL2RenderingContext} gl @param {string} source */
+function withDefines(gl, source) {
+  const defs = DEFINES.get(gl), m = defs && /^\s*#version[^\n]*\n/.exec(source);
+  return m ? m[0] + defs + (defs.endsWith('\n') ? '' : '\n') + source.slice(m[0].length) : source;
+}
+
+/**
+ * @param {WebGL2RenderingContext} gl  the context the real renderer will get (same canvas)
+ * @param {() => void} dryRun          makes the same renderer on a throwaway canvas; its programs are only noted down
+ * @returns {Promise<number>} how many programs were built ahead (0: the browser cannot build in the background)
+ */
+export async function prelinkPrograms(gl, dryRun) {
+  const ext = gl.getExtension('KHR_parallel_shader_compile');
+  if (!ext) return 0;
+  /** @type {Array<[string, string]>} */ const list = [];
+  collecting = list;
+  try { dryRun(); } catch (e) { console.warn('[gl] could not list every program ahead', e); } finally { collecting = null; }
+  const map = new Map(), wait = [];
+  for (const [vsSource, fsSource] of list) {
+    const key = vsSource + fsSource;
+    if (map.has(key)) continue;
+    const program = /** @type {WebGLProgram} */ (gl.createProgram());
+    for (const [type, source] of /** @type {Array<[number, string]>} */ ([[gl.VERTEX_SHADER, vsSource], [gl.FRAGMENT_SHADER, fsSource]])) {
+      const sh = /** @type {WebGLShader} */ (gl.createShader(type));
+      gl.shaderSource(sh, source); gl.compileShader(sh); gl.attachShader(program, sh); gl.deleteShader(sh);
+    }
+    gl.linkProgram(program);
+    map.set(key, program); wait.push(program);
+  }
+  while (wait.length && !gl.isContextLost()) {
+    if (gl.getProgramParameter(wait[wait.length - 1], ext.COMPLETION_STATUS_KHR)) wait.pop();
+    else await new Promise((ok) => setTimeout(ok, 30));
+  }
+  PRELINKED.set(gl, map);
+  return map.size;
+}
+
+/** The uniforms and attributes of a linked program. @param {WebGL2RenderingContext} gl @param {WebGLProgram} program @returns {Program} */
+function describeProgram(gl, program) {
   /** @type {Record<string, WebGLUniformLocation|null>} */
   const loc = {};
   /** @type {Record<string, (v: any) => void>} */
@@ -214,11 +265,7 @@ export function getShaderDefines(gl) { return DEFINES.get(gl) || ''; }
 
 function compileShader(gl, type, source, name) {
   const sh = /** @type {WebGLShader} */ (gl.createShader(type));
-  const defs = DEFINES.get(gl);
-  if (defs) {
-    const m = /^\s*#version[^\n]*\n/.exec(source);
-    if (m) source = m[0] + defs + (defs.endsWith('\n') ? '' : '\n') + source.slice(m[0].length);
-  }
+  source = withDefines(gl, source);
   gl.shaderSource(sh, source);
   gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {

@@ -1612,3 +1612,17 @@ input:checked + .slider:before {
 /* until the pixel scene is ready, keep the old CSS art hidden so it never flashes up (stage.js clears the class) */
 .adventure-stage.pixel-loading { background: #0a1712; }
 .adventure-stage.pixel-loading > * { visibility: hidden; }
+
+/* While the scene is being prepared (up to a few seconds on a first visit) */
+.adventure-stage.pixel-loading::after {
+    content: "កំពុងផ្ទុក... / Loading...";
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    z-index: 13;
+    font-family: var(--font-khmer);
+    font-size: 1rem;
+    color: var(--accent-gold);
+    pointer-events: none;
+}
