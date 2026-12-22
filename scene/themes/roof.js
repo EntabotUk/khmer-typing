@@ -30,7 +30,7 @@ export function roofPlan(W, H, P = ROOF_PERIOD) {
   const shapes = planes.map((p) => ({ id: p.name, plane: p.name, shape: { box: [0, p.name === 'play' ? TALL / H : 0, 1, p.name === 'play' ? 1 - TALL / H : 0.01] }, role: 'mass', form: { kind: 'flat' }, material: { ramp: 'stone', body: 2, cast: 'none' } }));
   const ramps = { stone: [0x1e2142, 0x2c2e56, 0x40406a, 0x5a527c, 0x786688] };
   return { version: 1, size: [W, H], scene: [W + P, H], start: [0, 1], seed: 6, tones: 'local', source: { kind: 'brief' }, palette: { colors: [...COLORS, ...SILK], ramps }, planes, shapes,
-    light: { key: { azimuth: 90, elevation: 30, behind: true, color: 0xffe6ac, intensity: 1 }, fill: { near: 0.6, far: 0.6 }, haze: { color: 0xc0a0ac, from: 0, to: 0.02 }, lamps: [], mirrors: [] }, motion: [], regions: [] };
+    light: { key: { azimuth: 90, elevation: 30, behind: false, color: 0xffe6ac, intensity: 1 }, fill: { near: 0.6, far: 0.6 }, haze: { color: 0xc0a0ac, from: 0, to: 0.02 }, lamps: [], mirrors: [] }, motion: [], regions: [] };
 }
 
 /** the stage that puts the picture on the planes, in pieces so the page keeps running */

@@ -516,15 +516,22 @@ class TypingAdventureGame {
     }
 
     // Lesson 6 opens with a card on the two kinds of space. Keys are ignored for
-    // 5 seconds, then "press any key to continue" appears and any key starts the lesson.
+    // 3 seconds, then "press any key to continue" appears and any key starts the lesson.
     showMissionIntro() {
         const overlay = this.dom.missionIntro;
         if (!overlay) return;
         this.introActive = true;
         overlay.classList.remove('ready');
-        void overlay.offsetWidth; // restart the entrance animation
-        overlay.classList.remove('hide');
-        this.introTimer = setTimeout(() => overlay.classList.add('ready'), 5000);
+        // The new scene is drawn first: its first frame is the heavy one, and would make the card stutter in
+        let frames = 5;
+        const show = () => {
+            if (!this.introActive) return;
+            if (frames-- > 0) { requestAnimationFrame(show); return; }
+            overlay.classList.remove('hide');
+            clearTimeout(this.introTimer);
+            this.introTimer = setTimeout(() => overlay.classList.add('ready'), 3000);
+        };
+        show();
     }
 
     hideMissionIntro() {
@@ -1456,7 +1463,7 @@ class TypingAdventureGame {
 
         const isAltGrActive = e.altKey; // AltGr on Windows, Option on Mac
 
-        // Mission intro: any key continues once its 5 seconds are up
+        // Mission intro: any key continues once its 3 seconds are up
         if (this.introActive) {
             e.preventDefault();
             if (this.dom.missionIntro.classList.contains('ready') && !e.repeat) this.hideMissionIntro();

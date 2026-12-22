@@ -241,9 +241,9 @@ try {
 }
 
 if (app) {
-  let current = first;
+  let current = first, warming = null;
   const sync = () => {
-    const theme = themeOf();
+    const theme = warming ?? themeOf();
     const on = !!PLANS[theme];
     stageEl.classList.toggle('pixel-on', on);
     // switch at once: the lesson change already redraws everything, so a fade would only read as a delay
@@ -266,6 +266,15 @@ if (app) {
       await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 2000 }) : setTimeout(ok, 50)));
       await prepareTheme(n);
       app.renderer.preloadPalette?.(n);
+    }
+    // the first frame of a scene is slow (the graphics card makes room for it): draw one of each while the start menu covers the stage
+    const menu = document.getElementById('launch-menu-overlay'), covered = () => menu && !menu.classList.contains('hide') && !menu.classList.contains('leaving');
+    for (const n of Object.keys(PLANS)) {
+      if (!covered()) break;
+      warming = n;
+      for (let i = 0; i < 4 && covered(); i++) await new Promise((ok) => requestAnimationFrame(ok));
+      warming = null;
+      await new Promise((ok) => setTimeout(ok, 120));
     }
   })();
   console.info(`[pixel-stage] ready in ${Math.round(performance.now() - T0)} ms`);

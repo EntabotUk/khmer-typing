@@ -1443,6 +1443,7 @@ input:checked + .slider:before {
     border-radius: 0;
     box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
 }
+.prompt-slab.scene-strip .stone-carving-effect { display: none; }   /* hardly seen here, and slow to draw the first time */
 .prompt-slab.scene-strip .typing-text-display {
     font-size: 1.6rem;
     letter-spacing: 0;   /* the letters are coloured on a drawing of the word, which has no extra spacing */
@@ -1546,7 +1547,7 @@ input:checked + .slider:before {
 }
 
 /* ---------- Mission intro (before Lesson 6) ---------- */
-.mission-intro { z-index: 110; }
+.mission-intro { z-index: 110; backdrop-filter: none; } /* a blur over the moving scene would be worked out again every frame */
 .mission-box {
     max-width: 560px;
     border-radius: 0;
