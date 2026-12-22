@@ -15,8 +15,9 @@
     <!-- Google Fonts: Kantumruy Pro for modern Khmer, Hanuman for serif, Outfit for clean stats -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Hanuman:wght@400;700&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Moul&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="menu/menu.css">
 </head>
 <body>
     <div class="game-wrapper">
@@ -454,18 +455,44 @@
             </div>
         </footer>
 
-        <!-- Launch Menu Overlay -->
-        <div class="pause-overlay" id="launch-menu-overlay">
-            <div class="pause-menu-box" style="text-align: center;">
-                <h2 class="pause-title">Khmer Typing Adventure</h2>
-                
-                <div class="pause-settings" style="margin-top: 30px;">
-                    <div style="color: #ff5252; font-weight: bold; margin-bottom: 20px; font-size: 0.9rem;">
-                        ⚠ Please switch your system keyboard input method configuration to the Khmer Unicode (NIDA) layout standard before beginning.
-                    </div>
-                    
-                    <div class="setting-row">
-                        <span class="setting-label">មេរៀន / Lesson Select</span>
+        <!-- Start menu: title screen, lesson cards, settings (menu/menu.js) -->
+        <div class="title-menu" id="launch-menu-overlay" data-page="main">
+            <canvas id="menu-scene"></canvas>
+            <div class="menu-shade"></div>
+
+            <section class="menu-page" data-page="main">
+                <h1 class="menu-logo"><div class="km gold">ផ្សងព្រេងអក្សរខ្មែរ</div><div class="en gold">KHMER TYPING ADVENTURE</div></h1>
+                <nav class="menu-list main">
+                    <button type="button" data-do="start"><b>ចាប់ផ្តើម</b><span>Start · <span id="menu-start-lesson" style="display: inline;">Lesson 1</span></span></button>
+                    <button type="button" data-do="lessons"><b>ជ្រើសរើសមេរៀន</b><span>Choose lesson</span></button>
+                    <button type="button" data-do="endless"><b>ផ្សងព្រេងគ្មានទីបញ្ចប់</b><span>Endless adventure</span></button>
+                    <button type="button" data-do="settings"><b>ការកំណត់</b><span>Settings</span></button>
+                </nav>
+            </section>
+
+            <section class="menu-page" data-page="lessons">
+                <div class="cards-back"></div><div class="cards-back"></div>
+                <div class="cards-shade"></div>
+                <h2 class="menu-head"><div class="gold">ជ្រើសរើសមេរៀន</div><span>CHOOSE YOUR LESSON</span></h2>
+                <div id="menu-cards"></div>
+                <div class="menu-info"><b id="menu-lesson-km"></b><span id="menu-lesson-en"></span><p id="menu-lesson-sample"></p>
+                    <button type="button" class="menu-go" data-do="play">ចាប់ផ្តើម &nbsp;START</button></div>
+            </section>
+
+            <section class="menu-page" data-page="settings">
+                <h2 class="menu-head"><div class="gold">ការកំណត់</div><span>SETTINGS</span></h2>
+                <div class="menu-list settings">
+                    <button type="button" data-do="switch" data-switch="sound"><b>សំឡេង</b><span>Sound</span><i class="state"></i></button>
+                    <button type="button" data-do="switch" data-switch="keyboard"><b>ក្តារចុចនិម្មិត</b><span>On-screen keyboard</span><i class="state"></i></button>
+                    <button type="button" data-do="switch" data-switch="fullscreen"><b>ពេញអេក្រង់</b><span>Full screen</span><i class="state"></i></button>
+                    <button type="button" data-do="back"><b>ត្រឡប់ក្រោយ</b><span>Back</span></button>
+                </div>
+            </section>
+
+            <div class="menu-foot"><span>⌨&nbsp; Set your keyboard to Khmer (NIDA) before you start</span><span><kbd>← ↑ ↓ →</kbd>Select<kbd>Enter</kbd>Confirm<span class="back"><kbd>Esc</kbd>Back</span></span></div>
+
+            <!-- what the game reads: the chosen lesson, and the button that starts it -->
+            <div class="game-hooks">
                         <select class="pause-select" id="launch-level-select">
                             <option value="consonants" selected>ព្យញ្ជនៈគ្រឹះ / Basic Consonants (ក - អ)</option>
                             <option value="vowels">ស្រៈនិស្ស័យ / Dependent Vowels (ា - ៅ)</option>
@@ -475,41 +502,38 @@
                             <option value="sentences">កថាខណ្ឌ / Paragraphs</option>
                             <option value="endless">ផ្សងព្រេងគ្មានទីបញ្ចប់ / Endless Adventure</option>
                         </select>
-                    </div>
-                </div>
-                <div class="pause-buttons" style="justify-content: center; margin-top: 30px;">
-                    <button class="pause-btn resume" id="launch-btn-start" style="width: 100%;">Start Game</button>
-                </div>
+                <button id="launch-btn-start" type="button">Start Game</button>
             </div>
         </div>
+        <div id="menu-curtain"><b class="gold"></b><span></span></div>
 
         <!-- Level Complete Overlay -->
         <div class="pause-overlay hide" id="level-complete-overlay">
             <div class="pause-menu-box" style="text-align: center;">
-                <h2 class="pause-title" style="color: #4aeb6b;">មេរៀនបានបញ្ចប់!</h2>
+                <h2 class="pause-title">មេរៀនបានបញ្ចប់!</h2>
                 <div class="pause-subtitle">LESSON COMPLETE</div>
                 
                 <div class="pause-settings" style="margin-top: 30px;">
-                    <div style="display: flex; justify-content: space-around; text-align: center; margin-bottom: 20px;">
+                    <div class="result-row">
                         <div>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">SCORE</div>
-                            <div id="complete-score" style="font-size: 2rem; font-weight: bold; color: var(--accent-gold);">0</div>
+                            <small>SCORE</small>
+                            <div id="complete-score">0</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">WPM</div>
-                            <div id="complete-wpm" style="font-size: 2rem; font-weight: bold; color: var(--primary-cyan);">0</div>
+                            <small>WPM</small>
+                            <div id="complete-wpm">0</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">ERRORS</div>
-                            <div id="complete-errors" style="font-size: 2rem; font-weight: bold; color: #ff5252;">0</div>
+                            <small>ERRORS</small>
+                            <div id="complete-errors">0</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">ACCURACY</div>
-                            <div id="complete-accuracy" style="font-size: 2rem; font-weight: bold; color: #4aeb6b;">100%</div>
+                            <small>ACCURACY</small>
+                            <div id="complete-accuracy">100%</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">TIME</div>
-                            <div id="modal-time-elapsed" style="font-size: 2rem; font-weight: bold; color: #ffd000;">00:00</div>
+                            <small>TIME</small>
+                            <div id="modal-time-elapsed">00:00</div>
                         </div>
                     </div>
 
@@ -527,9 +551,10 @@
                     </div>
                 </div>
                 
-                <div class="pause-buttons" style="justify-content: center; margin-top: 30px; gap: 15px;">
-                    <button class="pause-btn restart" id="btn-restart-lesson">Restart</button>
-                    <button class="pause-btn resume" id="btn-next-lesson">Next Lesson</button>
+                <div class="pause-buttons wide">
+                    <button class="pause-btn restart" data-open-menu>ម៉ឺនុយ · Menu</button>
+                    <button class="pause-btn restart" id="btn-restart-lesson">លេងម្តងទៀត · Again</button>
+                    <button class="pause-btn resume" id="btn-next-lesson">បន្ទាប់ · Next</button>
                 </div>
             </div>
         </div>
@@ -585,14 +610,15 @@
                             <option value="independent_vowels">ស្រៈពេញតួ / Independent Vowels (ឥ - ឲ)</option>
                             <option value="subscripts">ជើងព្យញ្ជនៈ / Consonant Subscripts (ខ្មែរ, ភ្នំពេញ)</option>
                             <option value="words">ពាក្យទូទៅ / Common Words</option>
-                            <option value="sentences">ប្រយោគ / Complete Sentences</option>
+                            <option value="sentences">កថាខណ្ឌ / Paragraphs</option>
                             <option value="endless">ផ្សងព្រេងគ្មានទីបញ្ចប់ / Endless Adventure</option>
                         </select>
                     </div>
                 </div>
                 <div class="pause-buttons">
-                    <button class="pause-btn resume" id="pause-btn-resume">Resume (ESC)</button>
-                    <button class="pause-btn restart" id="pause-btn-restart">Restart Game</button>
+                    <button class="pause-btn resume" id="pause-btn-resume">បន្តលេង · Resume (Esc)</button>
+                    <button class="pause-btn restart" id="pause-btn-restart">ចាប់ផ្តើមឡើងវិញ · Restart</button>
+                    <button class="pause-btn restart" data-open-menu>ម៉ឺនុយ · Main menu</button>
                 </div>
             </div>
         </div>
@@ -601,6 +627,7 @@
     <!-- App Engine Script -->
     <script src="word-progress.js"></script>
     <script src="app.js"></script>
+    <script src="menu/menu.js"></script>
     <script type="module" src="scene/stage.js" onerror="document.querySelector('.adventure-stage').classList.remove('pixel-loading')"></script>
 </body>
 </html>
