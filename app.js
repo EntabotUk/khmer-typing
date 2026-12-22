@@ -788,7 +788,7 @@ class TypingAdventureGame {
 
     // Lessons have their own scenes: Basic Consonants walks through deep jungle past
     // overgrown temples, Dependent and Independent Vowels walk through a village with the temple in the
-    // distance, Common Words is in temple ruins, Paragraphs on the temple roof at sunrise ('lake' brings back its underwater scene), and Endless changes scene
+    // distance, Common Words is in temple ruins, Paragraphs on the temple roof at sunrise ('lake' brings back its underwater scene), and Endless visits all of them, changing scene
     // with every new line of words. A theme with no pixel scene yet uses the CSS jungle.
     applySceneTheme() {
         let theme = 'jungle';
@@ -798,7 +798,7 @@ class TypingAdventureGame {
         else if (this.currentLesson === 'words') theme = 'temple';
         else if (this.currentLesson === 'sentences') theme = 'roof';
         else if (this.currentLesson === 'endless') {
-            const cycle = ['jungle', 'temple', 'lake'];
+            const cycle = ['forest', 'temple', 'village', 'roof', 'causeway'];
             this.endlessScene = ((this.endlessScene ?? -1) + 1) % cycle.length;
             theme = cycle[this.endlessScene];
         }
@@ -806,6 +806,26 @@ class TypingAdventureGame {
         stage.classList.remove('theme-jungle', 'theme-forest', 'theme-village', 'theme-causeway', 'theme-temple', 'theme-roof', 'theme-lake');
         stage.classList.add('theme-' + theme);
         this.sceneTheme = theme;
+    }
+
+    // Who lives in each scene, by how the explorer beats them: stomped on, smashed, or jumped over.
+    // Drawn by scene/mobs.js. Returns a function that deals them out in turn, starting at a random one,
+    // so the same row never comes twice and neighbours always differ.
+    mobPicker() {
+        const cast = {
+            forest: { stomp: ['boar', 'frog', 'snapper', 'monkey'], smash: ['beetle', 'stump'], jump: ['briar'] },
+            village: { stomp: ['rooster', 'crab', 'scarecrow', 'calf'], smash: ['jar', 'palmfruit'], jump: ['stakes'] },
+            causeway: { stomp: ['golem', 'lion', 'wisp'], smash: ['naga', 'block'], jump: ['croc'] },
+            temple: { stomp: ['bat', 'cobra', 'mask', 'spider'], smash: ['ghosturn', 'block'], jump: ['cobra'] },
+            roof: { stomp: ['hornbill', 'gecko', 'cloud', 'kite'], smash: ['garuda', 'lotusbud'], jump: ['gecko'] }
+        }[this.sceneTheme];
+        const next = {};
+        return (hit) => {
+            if (!cast) return 'golem';
+            const group = cast[hit];
+            next[hit] = (next[hit] ?? Math.floor(Math.random() * group.length)) + 1;
+            return group[next[hit] % group.length];
+        };
     }
 
     // Word lessons: one enemy per word waits in a row ahead of the explorer.
@@ -820,24 +840,21 @@ class TypingAdventureGame {
             if (!this.isWordSeparator(this.textCodepoints[i]) && this.isWordSeparator(this.textCodepoints[i - 1])) words++;
         }
 
-        const kinds = {
-            jungle: ['robot-sentinel', 'golem', 'cyber-crate'],
-            temple: ['bat', 'golem', 'bat', 'cyber-crate'],
-            roof: ['golem', 'bat', 'cyber-crate'],
-            lake: ['fish', 'crab', 'jelly']
-        }[this.sceneTheme] || ['robot-sentinel', 'golem', 'cyber-crate'];
+        const pick = this.mobPicker();
         const stage = this.dom.explorer.parentElement;
         for (let i = 0; i < words; i++) {
             const el = document.createElement('div');
-            const kind = kinds[i % kinds.length];
-            // Golems are the stone guardians in every scene; others use their own sprite
-            el.className = 'monster word-enemy' + (kind === 'golem' ? '' : ' ' + kind);
+            const hit = i % 3 === 2 ? 'smash' : 'stomp';
+            // the class only picks the plain picture used without the pixel stage
+            el.className = 'monster word-enemy ' + (this.sceneTheme === 'lake' ? ['fish', 'jelly', 'crab'][i % 3] : hit === 'smash' ? 'cyber-crate' : 'robot-sentinel');
+            el.dataset.hit = hit;
+            el.dataset.mob = pick(hit);
             el.style.right = 'auto';
             const x = 230 + i * 110;
             el.style.left = `${x}px`;
             if (x > stage.offsetWidth - 152) el.style.opacity = '0'; // waits off to the right
             stage.appendChild(el);
-            this.wordEnemies.push({ el, x, kind });
+            this.wordEnemies.push({ el, x, hit });
         }
         this.updateWordEnemyVisibility();
     }
@@ -856,7 +873,7 @@ class TypingAdventureGame {
         const front = this.wordEnemies.shift();
         front.el.classList.add('crumble');
         setTimeout(() => front.el.remove(), 500);
-        this.triggerExplorerAction(['cyber-crate', 'crab'].includes(front.kind) ? 'smash' : 'stomp');
+        this.triggerExplorerAction(front.hit);
         this.spawnCoin(front.x);
 
         const step = 110;
@@ -884,6 +901,7 @@ class TypingAdventureGame {
 
         let xPos = startX;
         let prevLabelWidth = 0;
+        const pick = this.mobPicker();
         for (let i = 0; i < this.textCodepoints.length; i++) {
             const char = this.textCodepoints[i];
 
@@ -902,6 +920,8 @@ class TypingAdventureGame {
 
             const el = document.createElement('div');
             el.className = `monster ${className}`;
+            el.dataset.hit = { gap: 'jump', sentinel: 'stomp', crate: 'smash' }[type];
+            el.dataset.mob = pick(el.dataset.hit);
             el.style.position = 'absolute';
             el.style.bottom = '30px';
             el.style.left = `${xPos}px`;

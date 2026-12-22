@@ -25,7 +25,7 @@ import { createVillageLife } from './themes/village-life.js';
 import { villagePlan, VILLAGE_PERIOD } from './themes/village.js';
 import { causewayPlan, CAUSEWAY_PERIOD } from './themes/causeway.js';
 import { createCausewayLife } from './themes/causeway-life.js';
-import { createEnemies, ENEMY_RAMPS, BATFUR, BATWING } from './enemies.js';
+import { createEnemies, mobRamps } from './enemies.js';
 
 export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
@@ -42,8 +42,6 @@ const LIT = { causeway: () => [rampFrom([0x1e140c, 0x3e2a18, 0x604228, 0x84603c,
 /** the temple's rooms come as a picture: fetched right away; without it Lesson 5 keeps the old CSS scene */
 const halls = loadHalls().catch((err) => { console.warn('[pixel-stage] no halls:', err); delete PLANS.temple; });
 const roof = loadRoof().catch((err) => { console.warn('[pixel-stage] no roof:', err); delete PLANS.roof; });   // the same for Lesson 6
-/** colours a theme leaves out because nothing in it uses them: no bats stand on the causeway, and their reds would tint its stone */
-const UNUSED = { causeway: [BATFUR, BATWING] };
 
 // ---- the explorer ------------------------------------------------------------------------------------------------
 const SKIN = rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6);
@@ -123,7 +121,7 @@ function* buildSteps(name) {
   if (name === 'roof') B.stages.push(paintRoof(B.layerOf));
   yield;
   const t1 = performance.now();
-  registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...ENEMY_RAMPS.filter((r) => !UNUSED[name]?.includes(r)), ...(LIT[name] ? LIT[name]() : [])] }));
+  registerPalette(name, buildPalette({ colors: B.colors, ramps: [SKIN, SHIRT, PANTS, HAIR, HAT, ...mobRamps(name), ...(LIT[name] ? LIT[name]() : [])] }));
   const t2 = performance.now();
   const baked = yield* bakeSceneSteps({ layers: B.stack.layers, stages: B.stages, view: [VIEW_W, VIEW_H], size: B.size, seed: B.seed, budgetMs: 8 });
   yield;
@@ -156,7 +154,7 @@ function sceneFor(name) {
   return (app) => {
     const T = buildTheme(name);
     const hero = createExplorer();
-    const enemies = createEnemies(stageEl);
+    const enemies = createEnemies(stageEl, name);
     const camera = { x: 0, y: 0 }, PERIOD = T.period;
     let camX = worldX(), walk = stageEl.dataset.walk, t = 0;
     return {
