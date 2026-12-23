@@ -516,7 +516,9 @@ class TypingAdventureGame {
         const overlay = this.dom.missionIntro;
         if (!overlay) return;
         this.introActive = true;
-        overlay.classList.remove('ready');
+        overlay.classList.remove('ready', 'counting');
+        const numbers = overlay.querySelectorAll('.intro-wait b');
+        numbers.forEach((n) => { n.textContent = 3; });
         // The card is laid out and painted unseen while the new scene draws its first, heavy frames. It fades in
         // once the picture has run smoothly for 6 frames (or after 1.2 seconds on a slow computer).
         overlay.classList.add('waiting');
@@ -531,7 +533,21 @@ class TypingAdventureGame {
             if (calm < 6 && now - began < 1200) { requestAnimationFrame(show); return; }
             overlay.classList.remove('waiting');
             clearTimeout(this.introTimer);
-            this.introTimer = setTimeout(() => overlay.classList.add('ready'), 3000);
+            const curtain = document.getElementById('menu-curtain');
+            let end = 0;
+            const begin = () => {   // not while the lesson's name still covers the card
+                if (curtain && curtain.classList.contains('on')) { this.introTimer = setTimeout(begin, 30); return; }
+                overlay.classList.add('counting');
+                end = performance.now() + 3000;
+                count();
+            };
+            const count = () => {   // 3, 2, 1, then any key continues
+                const left = end - performance.now(), secs = Math.ceil(left / 1000);
+                if (secs <= 0) { overlay.classList.remove('counting'); overlay.classList.add('ready'); return; }
+                numbers.forEach((n) => { n.textContent = secs; });
+                this.introTimer = setTimeout(count, left - (secs - 1) * 1000 + 5);
+            };
+            begin();
         };
         requestAnimationFrame(show);
     }
@@ -541,7 +557,7 @@ class TypingAdventureGame {
         this.introActive = false;
         if (this.dom.missionIntro) {
             this.dom.missionIntro.classList.add('hide');
-            this.dom.missionIntro.classList.remove('ready', 'waiting');
+            this.dom.missionIntro.classList.remove('ready', 'waiting', 'counting');
         }
     }
 

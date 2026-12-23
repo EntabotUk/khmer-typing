@@ -1576,9 +1576,16 @@ input:checked + .slider:before {
 .zwsp-off .zwsp-rule p,
 .zwsp-off .space-example { opacity: 0.35; }
 
+/* the countdown and "press any key" share one place, so the card never changes size */
+.intro-foot { display: grid; margin-top: 18px; text-align: center; }
+.intro-foot > * { grid-area: 1 / 1; }
+.intro-wait { position: relative; padding-bottom: 12px; color: var(--text-light); font-weight: 600; }
+.intro-wait b { display: inline-block; min-width: 1.1em; color: var(--accent-gold); font-size: 1.2em; line-height: 1; }
+.intro-wait i { position: absolute; left: 50%; bottom: 0; width: 240px; height: 4px; margin-left: -120px; background: var(--accent-gold); transform-origin: 0 50%; }
+.mission-intro.counting .intro-wait i { animation: introWait 3s linear forwards; }
+.mission-intro.ready .intro-wait { visibility: hidden; }
+@keyframes introWait { to { transform: scaleX(0); } }
 .press-any-key {
-    margin-top: 18px;
-    text-align: center;
     color: var(--text-light);
     font-weight: 700;
     visibility: hidden;
@@ -1597,7 +1604,7 @@ input:checked + .slider:before {
     .mission-box { padding: 14px 32px; }
     .mission-box .pause-title { margin: 0 0 4px; }
     .mission-box .space-rule { margin: 6px 0; }
-    .mission-box .press-any-key { margin-top: 8px; }
+    .mission-box .intro-foot { margin-top: 8px; }
     .space-example, .zwsp-switch { margin-top: 6px; }
 }
 
