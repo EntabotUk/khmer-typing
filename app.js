@@ -205,9 +205,6 @@ class TypingAdventureGame {
             btnMenu: document.getElementById('btn-menu'),
             lessonName: document.getElementById('lesson-name'),
             layoutSelect: document.getElementById('layout-select'),
-            btnRestart: document.getElementById('btn-restart'),
-            btnSound: document.getElementById('btn-sound'),
-            btnKeyboardToggle: document.getElementById('btn-keyboard-toggle'),
             explorer: document.getElementById('explorer'),
             monster: document.getElementById('monster'),
             monsterText: document.getElementById('monster-text'),
@@ -247,9 +244,6 @@ class TypingAdventureGame {
                 this.dom.explorer.focus();
             });
         }
-        this.dom.btnRestart.addEventListener('click', () => this.restartGame());
-        this.dom.btnSound.addEventListener('click', () => this.toggleSound());
-        this.dom.btnKeyboardToggle.addEventListener('click', () => this.toggleKeyboard());
 
         // Bind pause overlay events
         this.dom.pauseToggleKeyboard.addEventListener('change', (e) => this.setKeyboardVisibility(e.target.checked));
@@ -554,11 +548,9 @@ class TypingAdventureGame {
     setSoundEnabled(enabled) {
         synth.enabled = enabled;
         if (enabled) {
-            this.dom.btnSound.classList.add('active');
             this.dom.pauseToggleSound.checked = true;
             synth.init();
         } else {
-            this.dom.btnSound.classList.remove('active');
             this.dom.pauseToggleSound.checked = false;
         }
     }
@@ -566,22 +558,11 @@ class TypingAdventureGame {
     setKeyboardVisibility(visible) {
         if (visible) {
             this.dom.keyboard.classList.remove('hide');
-            this.dom.btnKeyboardToggle.classList.add('active');
             this.dom.pauseToggleKeyboard.checked = true;
         } else {
             this.dom.keyboard.classList.add('hide');
-            this.dom.btnKeyboardToggle.classList.remove('active');
             this.dom.pauseToggleKeyboard.checked = false;
         }
-    }
-
-    toggleSound() {
-        this.setSoundEnabled(!synth.enabled);
-    }
-
-    toggleKeyboard() {
-        const keyboardHidden = this.dom.keyboard.classList.contains('hide');
-        this.setKeyboardVisibility(keyboardHidden);
     }
 
     pauseGame() {

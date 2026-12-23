@@ -12,10 +12,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>យាត្រា - The Khmer Unicode adventure game</title>
-    <!-- Google Fonts: Kantumruy Pro for modern Khmer, Hanuman for serif, Outfit for clean stats -->
+    <!-- Google Fonts: Kantumruy Pro for all text, Moul for the big Khmer titles, Hanuman for signs Kantumruy lacks -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Hanuman:wght@400;700&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Moul&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Moul&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="index.css">
     <link rel="stylesheet" href="menu/menu.css">
 </head>
@@ -59,7 +59,7 @@
         <!-- Mode & Level Selection Panel -->
         <div class="control-panel">
             <div class="lesson-now">
-                <button id="btn-menu" class="panel-btn">☰ ម៉ឺនុយ · Menu</button>
+                <button id="btn-menu" class="panel-btn">ម៉ឺនុយ · Menu</button>
                 <span id="lesson-name"></span>
             </div>
             <!-- <div class="level-selector">
@@ -69,11 +69,6 @@
                     <option value="macos">macOS Native</option>
                 </select>
             </div> -->
-            <div class="btn-group">
-                <button id="btn-restart" class="panel-btn">Restart ↻</button>
-                <button id="btn-sound" class="panel-btn active">Sound 🔊</button>
-                <button id="btn-keyboard-toggle" class="panel-btn active">Keyboard ⌨</button>
-            </div>
         </div>
 
         <!-- Prompt Slab (Large text area displaying Khmer content): above the scene in the word lessons, under it for the Lesson 2 tutorial -->
@@ -458,7 +453,7 @@
                     <button type="button" data-do="start"><b>ចាប់ផ្តើម</b><span>Start</span></button>
                     <button type="button" data-do="endless"><b>ផ្សងព្រេងគ្មានទីបញ្ចប់</b><span>Endless adventure</span></button>
                     <button type="button" data-do="settings"><b>ការកំណត់</b><span>Settings</span></button>
-                    <button type="button" class="small" data-do="suggest"><b>មតិយោបល់ · Suggestions ↗</b></button>
+                    <button type="button" class="small" data-do="suggest"><b>មតិយោបល់ · Suggestions</b></button>
                 </nav>
             </section>
 
@@ -482,7 +477,7 @@
                 </div>
             </section>
 
-            <div class="menu-foot"><span>⌨&nbsp; Set your keyboard to Khmer (NIDA) before you start</span><span><kbd>← ↑ ↓ →</kbd>Select<kbd>Enter</kbd>Confirm<span class="back"><kbd>Esc</kbd>Back</span></span></div>
+            <div class="menu-foot"><span>Set your keyboard to Khmer (NIDA) before you start</span><span><kbd>← ↑ ↓ →</kbd>Select<kbd>Enter</kbd>Confirm<span class="back"><kbd>Esc</kbd>Back</span></span></div>
 
             <!-- what the game reads: the chosen lesson, and the button that starts it -->
             <div class="game-hooks">
@@ -543,7 +538,8 @@
         <div class="pause-overlay hide mission-intro" id="mission-intro-overlay">
             <div class="pause-menu-box mission-box">
                 <div class="mission-tag">បេសកកម្មទី ៦ · MISSION 6</div>
-                <h2 class="pause-title">កថាខណ្ឌ / Paragraphs</h2>
+                <h2 class="pause-title">កថាខណ្ឌ</h2>
+                <div class="pause-subtitle">PARAGRAPHS</div>
                 <div class="space-rule zwsp-rule">
                     <span class="space-glyph zwsp"></span>
                     <div>

@@ -105,4 +105,4 @@ python -m http.server 8000
 - [pixelcore](https://github.com/xikhar/pixelcore) (Shikhar, MIT License): ក្រាហ្វិកភីកសែល · pixel-art graphics
 - [grill-me, grilling](https://github.com/mattpocock/skills) (Matt Pocock): រៀបចំផែនការ README នេះ · planning this README
 
-ពុម្ពអក្សរ · Fonts: Moul, Hanuman, Kantumruy Pro, Cinzel, Outfit (Google Fonts)
+ពុម្ពអក្សរ · Fonts: Kantumruy Pro, Moul, Hanuman (Google Fonts)
