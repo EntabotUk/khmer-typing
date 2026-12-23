@@ -1610,7 +1610,9 @@ class TypingAdventureGame {
         console.log("Target Hex:", escape(expectedChar));
 
         const normalizedTypedChar = typedChar ? typedChar.normalize('NFC') : '';
-        const normalizedFallbackKey = e.key.normalize('NFC');
+        // The space bar goes by the Khmer layout alone: Space is the zero-width space, Shift + Space the ordinary
+        // one. An English keyboard reports ' ' for both, which must not let Space pass at a gap.
+        const normalizedFallbackKey = e.code === 'Space' && mapInfo ? normalizedTypedChar : e.key.normalize('NFC');
 
         let isCorrect = false;
         let isSubStrokeMatch = false;
@@ -1639,10 +1641,6 @@ class TypingAdventureGame {
             if (currentLayoutMode === 'nida' && e.key === ',' && expectedChar && (expectedChar.includes('\u17BB') || expectedChar.includes('\u17C6') || expectedChar === 'ុំ')) {
                 isCorrect = true;
             } else if (normalizedTypedChar === expectedChar || normalizedFallbackKey === expectedChar) {
-                isCorrect = true;
-            } else if (expectedChar === ' ' && e.code === 'Space' && this.currentLesson === 'words') {
-                // With a Khmer keyboard the space bar alone gives the zero-width space. Lesson 6 is where the
-                // two spaces are taught, so here the bar counts with or without Shift, on any keyboard.
                 isCorrect = true;
             }
         }
