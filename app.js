@@ -732,10 +732,19 @@ class TypingAdventureGame {
             text = parsed.join('');
         } else {
             // The lists of Lessons 5 and 6 run from easy to hard. Each is cut into as many steps as a run has
-            // phrases, and every step gives one of its own, so a run gets harder and never repeats a phrase.
+            // texts, and every step gives one of its own, so a run gets harder and never repeats itself:
+            // a row of 10 different words with normal spaces (Lesson 5), or a paragraph (Lesson 6).
             const steps = this.getTargetPhrases(), size = pool.length / steps, step = Math.min(this.phrasesCleared, steps - 1);
             const group = pool.slice(Math.floor(step * size), Math.floor((step + 1) * size));
-            text = group[Math.floor(Math.random() * group.length)];
+            if (this.currentLesson === 'words') {
+                for (let i = 0; i < 10; i++) {
+                    const j = i + Math.floor(Math.random() * (group.length - i));
+                    [group[i], group[j]] = [group[j], group[i]];
+                }
+                text = group.slice(0, 10).join(' ');
+            } else {
+                text = group[Math.floor(Math.random() * group.length)];
+            }
         }
 
         this.currentText = text;
@@ -1414,7 +1423,7 @@ class TypingAdventureGame {
     // Phrases needed to finish a word/paragraph lesson (endless never finishes)
     getTargetPhrases() {
         if (this.currentLesson === 'endless') return null;
-        return this.currentLesson === 'sentences' ? 3 : 10;
+        return this.currentLesson === 'sentences' ? 3 : 5;
     }
 
     updateStatsDisplay() {
@@ -1630,6 +1639,10 @@ class TypingAdventureGame {
             if (currentLayoutMode === 'nida' && e.key === ',' && expectedChar && (expectedChar.includes('\u17BB') || expectedChar.includes('\u17C6') || expectedChar === 'ុំ')) {
                 isCorrect = true;
             } else if (normalizedTypedChar === expectedChar || normalizedFallbackKey === expectedChar) {
+                isCorrect = true;
+            } else if (expectedChar === ' ' && e.code === 'Space' && this.currentLesson === 'words') {
+                // With a Khmer keyboard the space bar alone gives the zero-width space. Lesson 6 is where the
+                // two spaces are taught, so here the bar counts with or without Shift, on any keyboard.
                 isCorrect = true;
             }
         }
