@@ -47,9 +47,11 @@
 
     const items = (p) => [...menu.querySelectorAll(`.menu-page[data-page="${p}"] ${p === 'lessons' ? '.card' : '[data-do]'}`)];
 
-    function pick(i, p = page) {
+    function pick(i, p = page, sound = true) {
         const list = items(p), n = list.length;
-        i = ((i % n) + n) % n; picked[p] = i;
+        i = ((i % n) + n) % n;
+        if (sound && i !== picked[p]) synth.sfx('move');
+        picked[p] = i;
         list.forEach((el, k) => el.classList.toggle('on', k === i));
         if (p === page && !menu.classList.contains('hide')) list[i].focus({ preventScroll: true });
         if (p !== 'lessons') return;
@@ -64,7 +66,7 @@
         menu.querySelectorAll('.menu-page').forEach((el) => { el.inert = el.dataset.page !== p; });
         if (p === 'lessons') picked.lessons = started && finished !== select.value ? lessonNow() : nextLesson();
         if (p === 'settings') showSettings();
-        pick(picked[p]);
+        pick(picked[p], p, false);
     }
 
     // ---- settings: the same switches as in the pause menu ------------------------------------------------------------
@@ -89,6 +91,7 @@
     }
     function start(i) {
         if (leaving || !window.gameInstance) return;
+        synth.sfx('enter');
         leaving = started = true; finished = null; select.value = LESSONS[i].key;
         const l = LESSONS[i], quick = calm.matches;
         curtain.querySelector('b').textContent = l.km; curtain.querySelector('span').textContent = l.no === '∞' ? l.en : `Lesson ${l.no} · ${l.en}`;
@@ -100,14 +103,15 @@
         }, quick ? 200 : 700);
     }
     const acts = {
-        start: () => go('lessons'), endless: () => start(LESSONS.length - 1), settings: () => go('settings'), back: () => go('main'),
-        switch: (el) => { const s = switches[el.dataset.switch]; s.set(!s.on()); showSettings(); },
+        start: () => { synth.sfx('pick'); go('lessons'); }, endless: () => start(LESSONS.length - 1), settings: () => { synth.sfx('pick'); go('settings'); }, back: () => { synth.sfx('back'); go('main'); },
+        switch: (el) => { const s = switches[el.dataset.switch], v = !s.on(); if (!v) synth.sfx('off'); s.set(v); if (v) synth.sfx('on'); showSettings(); },
         play: () => start(picked.lessons),
-        suggest: () => window.open('https://www.facebook.com/EntabotUk', '_blank', 'noopener'),   // where players send ideas
+        suggest: () => { synth.sfx('pick'); window.open('https://www.facebook.com/EntabotUk', '_blank', 'noopener'); },   // where players send ideas
     };
     function open() {   // from the pause and results screens
         ['pause-overlay', 'level-complete-overlay'].forEach((id) => $(id).classList.add('hide'));
         menu.classList.remove('hide');
+        synth.sfx('back');
     }
     menu.addEventListener('click', (e) => {
         const card = e.target.closest('.card'), el = e.target.closest('[data-do]');
@@ -127,7 +131,7 @@
         if (step) pick(picked[page] + step);
         else if (e.repeat) { /* a held key must not start a lesson twice */ }
         else if (e.key === 'Enter' || e.code === 'Space') { if (page === 'lessons') start(picked.lessons); else { const el = items(page)[picked[page]]; acts[el.dataset.do](el); } }
-        else if (e.key === 'Escape' || e.key === 'Backspace') { if (page !== 'main') go('main'); }
+        else if (e.key === 'Escape' || e.key === 'Backspace') { if (page !== 'main') acts.back(); }
         else if (page === 'lessons' && /^Digit[1-6]$/.test(e.code)) pick(+e.code[5] - 1);
         else return;
         e.preventDefault();

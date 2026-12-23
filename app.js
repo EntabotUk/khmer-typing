@@ -87,6 +87,23 @@ class AudioSynth {
         }
     }
 
+    // One of the made sounds in sounds.js. The browser allows sound only after the first click or key, so until
+    // then (a mouse moving over the menu) there is none, and nothing piles up to be heard later.
+    sfx(name) {
+        if (!this.enabled || !window.SOUND_EFFECTS || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+        this.init();
+        const play = () => {
+            if (!this.out) {
+                this.out = this.ctx.createDynamicsCompressor(); // many at once stay clean
+                this.out.connect(this.ctx.destination);
+            }
+            window.SOUND_EFFECTS.play(name, this.ctx, this.out, this.ctx.currentTime + 0.005);
+        };
+        if (this.ctx.state === 'running') { play(); return; }
+        const asked = performance.now();
+        this.ctx.resume().then(() => { if (performance.now() - asked < 200) play(); }).catch(() => {});
+    }
+
     playClick() {
         if (!this.enabled) return;
         this.correctPopSound.currentTime = 0;
@@ -246,14 +263,15 @@ class TypingAdventureGame {
         }
 
         // Bind pause overlay events
-        this.dom.pauseToggleKeyboard.addEventListener('change', (e) => this.setKeyboardVisibility(e.target.checked));
+        this.dom.pauseToggleKeyboard.addEventListener('change', (e) => { this.setKeyboardVisibility(e.target.checked); synth.sfx(e.target.checked ? 'on' : 'off'); });
         [this.dom.introToggleZwsp, this.dom.pauseToggleZwsp].forEach(box => box.addEventListener('change', () => {
             this.setZwsp(box.checked);
+            synth.sfx(box.checked ? 'on' : 'off');
             box.blur(); // the next key must reach the game
         }));
         this.loadZwspSetting();
-        this.dom.pauseToggleSound.addEventListener('change', (e) => this.setSoundEnabled(e.target.checked));
-        this.dom.pauseBtnResume.addEventListener('click', () => this.resumeGame());
+        this.dom.pauseToggleSound.addEventListener('change', (e) => { this.setSoundEnabled(e.target.checked); synth.sfx('on'); });
+        this.dom.pauseBtnResume.addEventListener('click', () => { synth.sfx('resume'); this.resumeGame(); });
         this.dom.pauseBtnRestart.addEventListener('click', () => {
             this.restartGame();
             this.resumeGame();
@@ -313,6 +331,7 @@ class TypingAdventureGame {
                 select.selectedIndex = 0; // Wrap around to start if it's the last lesson
             }
             const nextLesson = select.value;
+            synth.sfx('enter');
             this.changeLesson(nextLesson);
             this.resumeGame();
         });
@@ -442,7 +461,7 @@ class TypingAdventureGame {
         this.updateStatsDisplay();
     }
 
-    restartGame() {
+    restartGame(quiet = false) {
         this.isPaused = false;
         this.dom.pauseOverlay.classList.add('hide');
         this.restartStats();
@@ -478,14 +497,14 @@ class TypingAdventureGame {
         this.loadNextText();
         this.dom.explorer.className = 'explorer'; // Reset animations
         this.resumeRunnerAnimations();
-        synth.playSuccess();
+        if (!quiet) synth.playSuccess();
     }
 
     changeLesson(lessonKey) {
         this.currentLesson = lessonKey;
         this.dom.launchLevelSelect.value = lessonKey; // "Next Lesson" is worked out from this one
         this.dom.lessonName.innerText = this.dom.launchLevelSelect.selectedOptions[0].text.replace(' / ', ' · ');
-        this.restartGame();
+        this.restartGame(true); // the menu and the Next button have their own sounds
         this.hideMissionIntro();
         if (lessonKey === 'sentences') this.showMissionIntro();
     }
@@ -543,8 +562,9 @@ class TypingAdventureGame {
             };
             const count = () => {   // 3, 2, 1, then any key continues
                 const left = end - performance.now(), secs = Math.ceil(left / 1000);
-                if (secs <= 0) { overlay.classList.remove('counting'); overlay.classList.add('ready'); return; }
+                if (secs <= 0) { overlay.classList.remove('counting'); overlay.classList.add('ready'); synth.sfx('go'); return; }
                 numbers.forEach((n) => { n.textContent = secs; });
+                synth.sfx('count');
                 this.introTimer = setTimeout(count, left - (secs - 1) * 1000 + 5);
             };
             begin();
@@ -584,6 +604,7 @@ class TypingAdventureGame {
     pauseGame() {
         if (this.isPaused) return;
         this.isPaused = true;
+        synth.sfx('pause');
 
         // Stop timer
         if (this.timerInterval) {
@@ -634,6 +655,7 @@ class TypingAdventureGame {
 
     togglePause() {
         if (this.isPaused) {
+            synth.sfx('resume');
             this.resumeGame();
         } else {
             this.pauseGame();
@@ -896,6 +918,7 @@ class TypingAdventureGame {
         front.el.classList.add('crumble');
         setTimeout(() => front.el.remove(), 500);
         this.triggerExplorerAction(front.hit);
+        synth.sfx(front.hit);
         this.spawnCoin(front.x);
 
         const step = 110;
@@ -1508,7 +1531,7 @@ class TypingAdventureGame {
         // Mission intro: any key continues once its 3 seconds are up
         if (this.introActive) {
             e.preventDefault();
-            if (this.dom.missionIntro.classList.contains('ready') && !e.repeat) this.hideMissionIntro();
+            if (this.dom.missionIntro.classList.contains('ready') && !e.repeat) { synth.sfx('pick'); this.hideMissionIntro(); }
             return;
         }
 
@@ -1792,6 +1815,10 @@ class TypingAdventureGame {
         this.score += 10;
         synth.playClick();
         const finishedCleanWord = this.checkWordFinished();
+        const typedChar = this.textCodepoints[this.typedIndex - 1];
+        if (typedChar === '\u200B') synth.sfx('space');
+        else if (typedChar === ' ') synth.sfx('gap');
+        let lineFinished = false;
         this.renderPromptSlab();
 
         if (['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) {
@@ -1801,11 +1828,9 @@ class TypingAdventureGame {
                 if (target && target.el) {
                     target.el.classList.add('crumble');
                     // Play specific animation depending on type
-                    if (target.type === 'gap' || target.type === 'spike') {
-                        this.triggerExplorerAction('jump');
-                    } else {
-                        this.triggerExplorerAction(target.type === 'sentinel' ? 'stomp' : 'smash');
-                    }
+                    const move = target.type === 'gap' || target.type === 'spike' ? 'jump' : target.type === 'sentinel' ? 'stomp' : 'smash';
+                    this.triggerExplorerAction(move);
+                    synth.sfx(move);
                     this.spawnCoin(target.x);
                 }
 
@@ -1847,6 +1872,7 @@ class TypingAdventureGame {
             if (this.successfulClears >= totalRequiredClears) {
                 this.showLevelCompleteScreen();
             } else if (this.typedIndex >= this.textCodepoints.length) {
+                lineFinished = true;
                 this.loadNextText();
             } else {
                 this.updateNextCharacterHint();
@@ -1860,6 +1886,7 @@ class TypingAdventureGame {
                 if (targetPhrases && this.phrasesCleared >= targetPhrases) {
                     this.showLevelCompleteScreen();
                 } else {
+                    lineFinished = true;
                     this.loadNextText();
                 }
             } else {
@@ -1869,7 +1896,9 @@ class TypingAdventureGame {
         }
 
         // Reward chime, unless the results screen just opened with its own
-        if (finishedCleanWord && !this.isPaused) synth.playSuccess();
+        if (this.isPaused) return;
+        if (lineFinished) synth.sfx('line');
+        else if (finishedCleanWord) synth.playSuccess();
     }
 
     // True when the key just typed completed a whole word without a mistake in it
@@ -1930,7 +1959,7 @@ class TypingAdventureGame {
         this.pauseRunnerAnimations();
         clearInterval(this.timerInterval);
 
-        synth.playSuccess();
+        synth.sfx('complete');
 
         // Populate final stats
         this.updateStatsDisplay();
