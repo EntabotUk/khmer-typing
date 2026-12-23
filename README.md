@@ -1,8 +1,8 @@
 <div align="center">
 
-# ផ្សងព្រេងអក្សរខ្មែរ
+# យាត្រា
 
-### Khmer Typing Adventure
+### The Khmer typing game adventure
 
 ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់កុមារ
 <br>
