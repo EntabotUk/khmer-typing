@@ -1,12 +1,12 @@
 <div align="center">
 
-<a href="https://entabotuk.github.io/khmer-typing/"><img src="assets/readme/banner.png" alt="យាត្រា - A Khmer Unicode typing game" width="100%"></a>
+<a href="https://entabotuk.github.io/yeatra/"><img src="assets/readme/banner.png" alt="យាត្រា - A Khmer Unicode typing game" width="100%"></a>
 
 ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់មនុស្សគ្រប់គ្នា
 <br>
 A pixel-art game for anyone who wants to learn to type in Khmer Unicode
 
-**[▶ លេងឥឡូវនេះ · Play now](https://entabotuk.github.io/khmer-typing/)**
+**[▶ លេងឥឡូវនេះ · Play now](https://entabotuk.github.io/yeatra/)**
 
 ![The explorer moves past creatures as Khmer words are typed](assets/readme/typing.gif)
 
@@ -83,7 +83,7 @@ Found a mistake, or have an idea? Send me a message.
 
 Open the game in your browser. There's nothing to install.
 
-**[▶ entabotuk.github.io/khmer-typing](https://entabotuk.github.io/khmer-typing/)**
+**[▶ entabotuk.github.io/yeatra](https://entabotuk.github.io/yeatra/)**
 
 ## អ្នកបង្កើត · Credits
 
