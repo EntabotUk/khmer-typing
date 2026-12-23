@@ -1973,6 +1973,7 @@ class TypingAdventureGame {
         let nextIndex = select.selectedIndex + 1;
         if (nextIndex >= select.options.length) nextIndex = 0;
         this.dom.completeLevelSelect.selectedIndex = nextIndex;
+        window.dispatchEvent(new CustomEvent('lesson-complete', { detail: this.currentLesson })); // the menu recommends the next one
 
         this.dom.levelCompleteOverlay.classList.remove('hide');
     }

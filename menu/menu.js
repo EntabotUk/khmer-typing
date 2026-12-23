@@ -25,11 +25,26 @@
         b.className = 'card'; b.type = 'button'; b.style.setProperty('--at', l.at);
         b.innerHTML = `<i style="background-image:url(menu/lesson-${i + 1}.png)"></i><u>${l.no}</u><em>${l.km}</em>`;
         b.setAttribute('aria-label', `${l.km}, ${l.en}`);
-        const slot = document.createElement('div');   // the card, and under the first one a sign for new players
+        const slot = document.createElement('div');   // the card, with room under it for the 'recommended' line
         slot.className = 'card-slot'; slot.append(b);
-        if (i === 0) slot.insertAdjacentHTML('beforeend', '<span class="card-tip"><b>បានណែនាំ</b> · Recommended</span>');
         row.append(slot);
     });
+    // ---- the lesson to play next: the one after the furthest lesson finished so far, which the browser remembers -----
+    const tip = document.createElement('span');
+    tip.className = 'card-tip'; tip.innerHTML = '<b>បានណែនាំ</b> · Recommended';
+    let furthest = -1, started = false, finished = null;
+    try { furthest = LESSONS.findIndex((l) => l.key === localStorage.getItem('khmer-typing.furthest')); } catch (e) { /* no storage: only until the page closes */ }
+    const nextLesson = () => Math.min(furthest + 1, LESSONS.length - 1);
+    const recommend = () => row.children[nextLesson()].append(tip);
+    recommend();
+    window.addEventListener('lesson-complete', (e) => {
+        const i = LESSONS.findIndex((l) => l.key === e.detail);
+        finished = e.detail;
+        if (i <= furthest) return;
+        furthest = i; recommend();
+        try { localStorage.setItem('khmer-typing.furthest', e.detail); } catch (err) { /* as above */ }
+    });
+
     const items = (p) => [...menu.querySelectorAll(`.menu-page[data-page="${p}"] ${p === 'lessons' ? '.card' : '[data-do]'}`)];
 
     function pick(i, p = page) {
@@ -47,7 +62,7 @@
     function go(p) {
         page = p; menu.dataset.page = p;
         menu.querySelectorAll('.menu-page').forEach((el) => { el.inert = el.dataset.page !== p; });
-        if (p === 'lessons') picked.lessons = lessonNow();
+        if (p === 'lessons') picked.lessons = started && finished !== select.value ? lessonNow() : nextLesson();
         if (p === 'settings') showSettings();
         pick(picked[p]);
     }
@@ -67,7 +82,7 @@
     // ---- into a lesson: he walks towards the temple, the screen goes dark, the lesson's name shows, the scene opens ---
     function start(i) {
         if (leaving || !window.gameInstance) return;
-        leaving = true; select.value = LESSONS[i].key;
+        leaving = started = true; finished = null; select.value = LESSONS[i].key;
         const l = LESSONS[i], quick = calm.matches;
         curtain.querySelector('b').textContent = l.km; curtain.querySelector('span').textContent = l.no === '∞' ? l.en : `Lesson ${l.no} · ${l.en}`;
         menu.classList.add('leaving'); curtain.classList.add('on'); scene.leave();
