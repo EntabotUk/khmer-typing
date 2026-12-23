@@ -81,19 +81,13 @@ Found a mistake, or have an idea? Send me a message.
 - Facebook: [EntabotUk](https://www.facebook.com/EntabotUk)
 - Email: [Bort.anovia56@gmail.com](mailto:Bort.anovia56@gmail.com)
 
-## ដំណើរការលើកុំព្យូទ័ររបស់អ្នក · Run it on your computer
+## លេងលើអ៊ីនធឺណិត · Play online
 
-ត្រូវបើកល្បែងតាមម៉ាស៊ីនមេតូចមួយ មិនមែនចុចបើក `index.html` ផ្ទាល់ទេ។ ត្រូវមាន [Python](https://www.python.org/) ជាមុន។
+បើកល្បែងក្នុងកម្មវិធីរុករករបស់អ្នក។ មិនចាំបាច់ដំឡើងអ្វីទេ។
 
-The game has to be opened through a small local web server, not by double-clicking `index.html`. With [Python](https://www.python.org/) installed:
+Open the game in your browser. There's nothing to install.
 
-```bash
-git clone https://github.com/EntabotUk/khmer-typing.git
-cd khmer-typing
-python -m http.server 8000
-```
-
-បន្ទាប់មក បើក · Then open <http://localhost:8000>
+**[▶ entabotuk.github.io/khmer-typing](https://entabotuk.github.io/khmer-typing/)**
 
 ## អ្នកបង្កើត · Credits
 
