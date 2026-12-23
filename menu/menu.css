@@ -26,7 +26,7 @@
 .menu-logo .km { font: 400 calc(var(--u) * 164)/1.62 var(--font-title); }
 .menu-logo .rule { position: relative; height: calc(var(--u) * 3); margin: calc(var(--u) * 4) 0 calc(var(--u) * 14); background: linear-gradient(90deg, transparent, #f3b65a 22%, #ffe3a6 50%, #f3b65a 78%, transparent); }
 .menu-logo .rule::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 13); height: calc(var(--u) * 13); background: #ffd98a; border: calc(var(--u) * 3) solid #4a2110; transform: translate(-50%, -50%) rotate(45deg); }
-.menu-logo .en { font: 700 calc(var(--u) * 29.5)/1.25 var(--font-text); letter-spacing: 0.03em; text-transform: uppercase; }
+.menu-logo .en { font: 900 calc(var(--u) * 29.5)/1.25 'Cinzel', serif; letter-spacing: 0.03em; text-transform: uppercase; }
 .menu-list { position: absolute; left: calc(var(--u) * 136); width: calc(var(--u) * 600); }
 .menu-list.main { top: calc(var(--u) * 484); }
 .menu-list button { position: relative; display: block; width: 100%; height: calc(var(--u) * 90); margin-bottom: calc(var(--u) * 6); padding: 0 0 0 calc(var(--u) * 76); border-left: calc(var(--u) * 4) solid transparent; color: #cdbcc4; text-shadow: 0 2px 6px #06040f; }

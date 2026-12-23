@@ -99,4 +99,4 @@ Open the game in your browser. There's nothing to install.
 - [pixelcore](https://github.com/xikhar/pixelcore) (Shikhar, MIT License): ក្រាហ្វិកភីកសែល · pixel-art graphics
 - [grill-me, grilling](https://github.com/mattpocock/skills) (Matt Pocock): រៀបចំផែនការ README នេះ · planning this README
 
-ពុម្ពអក្សរ · Fonts: Kantumruy Pro, Moul, Hanuman (Google Fonts)
+ពុម្ពអក្សរ · Fonts: Kantumruy Pro, Moul, Hanuman, Cinzel (Google Fonts)
