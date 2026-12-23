@@ -25,7 +25,10 @@
         b.className = 'card'; b.type = 'button'; b.style.setProperty('--at', l.at);
         b.innerHTML = `<i style="background-image:url(menu/lesson-${i + 1}.png)"></i><u>${l.no}</u><em>${l.km}</em>`;
         b.setAttribute('aria-label', `${l.km}, ${l.en}`);
-        row.append(b);
+        const slot = document.createElement('div');   // the card, and under the first one a sign for new players
+        slot.className = 'card-slot'; slot.append(b);
+        if (i === 0) slot.insertAdjacentHTML('beforeend', '<span class="card-tip"><b>បានណែនាំ</b> · Recommended</span>');
+        row.append(slot);
     });
     const items = (p) => [...menu.querySelectorAll(`.menu-page[data-page="${p}"] ${p === 'lessons' ? '.card' : '[data-do]'}`)];
 
@@ -74,7 +77,7 @@
         }, quick ? 200 : 700);
     }
     const acts = {
-        start: () => start(lessonNow()), lessons: () => go('lessons'), endless: () => start(LESSONS.length - 1), settings: () => go('settings'), back: () => go('main'),
+        start: () => go('lessons'), endless: () => start(LESSONS.length - 1), settings: () => go('settings'), back: () => go('main'),
         switch: (el) => { const s = switches[el.dataset.switch]; s.set(!s.on()); showSettings(); },
         play: () => start(picked.lessons),
     };
@@ -184,7 +187,7 @@
     // shown and hidden by the class 'hide', whoever sets it
     const shown = () => {
         const on = !menu.classList.contains('hide'); menu.inert = !on;
-        if (on) { scene.stay(); $('menu-start-lesson').textContent = LESSONS[lessonNow()].no === '∞' ? 'Endless' : `Lesson ${LESSONS[lessonNow()].no}`; go('main'); scene.wake(); }
+        if (on) { scene.stay(); go('main'); scene.wake(); }
     };
     new MutationObserver((l) => { if (l.some((m) => /\bhide\b/.test(m.oldValue || '') !== menu.classList.contains('hide'))) shown(); }).observe(menu, { attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
     pick(0, 'lessons'); shown();
