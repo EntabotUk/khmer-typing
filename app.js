@@ -522,16 +522,23 @@ class TypingAdventureGame {
         if (!overlay) return;
         this.introActive = true;
         overlay.classList.remove('ready');
-        // The new scene is drawn first: its first frame is the heavy one, and would make the card stutter in
-        let frames = 5;
+        // The card is laid out and painted unseen while the new scene draws its first, heavy frames. It fades in
+        // once the picture has run smoothly for 6 frames (or after 1.2 seconds on a slow computer).
+        overlay.classList.add('waiting');
+        overlay.classList.remove('hide');
+        const run = this.introRun = (this.introRun || 0) + 1, began = performance.now();
+        let calm = 0, last = began;
         const show = () => {
-            if (!this.introActive) return;
-            if (frames-- > 0) { requestAnimationFrame(show); return; }
-            overlay.classList.remove('hide');
+            if (!this.introActive || run !== this.introRun) return;
+            const now = performance.now();
+            calm = now - last < 25 ? calm + 1 : 0;
+            last = now;
+            if (calm < 6 && now - began < 1200) { requestAnimationFrame(show); return; }
+            overlay.classList.remove('waiting');
             clearTimeout(this.introTimer);
             this.introTimer = setTimeout(() => overlay.classList.add('ready'), 3000);
         };
-        show();
+        requestAnimationFrame(show);
     }
 
     hideMissionIntro() {
@@ -539,7 +546,7 @@ class TypingAdventureGame {
         this.introActive = false;
         if (this.dom.missionIntro) {
             this.dom.missionIntro.classList.add('hide');
-            this.dom.missionIntro.classList.remove('ready');
+            this.dom.missionIntro.classList.remove('ready', 'waiting');
         }
     }
 

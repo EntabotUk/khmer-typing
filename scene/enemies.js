@@ -22,12 +22,14 @@ export function mobRamps(theme) {
   return [...all];
 }
 
+// one figure per kind for the whole game, posed anew for each enemy that shows it: the first pose of a figure is slow,
+// so they are kept from lesson to lesson, and rehearse() gets it over with behind the start menu
+const figs = {};
+const figOf = (k) => figs[k] ??= createMob(MOBS[k] || MOBS.golem, S_FIG, S_EYE);
+
 /** @param {Element} stageEl @param {string} theme */
 export function createEnemies(stageEl, theme) {
-  // one figure per kind, posed anew for each enemy that shows it, so nothing is made while the player types
-  const figs = {}, seen = new WeakMap();
-  for (const k of CAST[theme]) figs[k] = createMob(MOBS[k], S_FIG, S_EYE);
-  const figOf = (k) => figs[k] ??= createMob(MOBS[k] || MOBS.golem, S_FIG, S_EYE);
+  const seen = new WeakMap();
   const EMIS = GLOW[theme] || 0;
   let seedN = 0;
 
@@ -53,6 +55,14 @@ export function createEnemies(stageEl, theme) {
   }
 
   return {
+    /** draw the i-th kind of this theme's cast once, while nobody sees the stage */
+    rehearse(r, i, x, y) {
+      const k = CAST[theme][i];
+      if (!k) return;
+      S_FIG.emis = EMIS; S_EYE.emis = EYES[theme] || 0;
+      const fig = figOf(k);
+      fig.pose(0, 1); fig.draw(r, x, y);
+    },
     /**
      * @param {any} r @param {number} t @param {number} camX
      * @param {(rect: DOMRect) => { x: number, y: number }} toFrame

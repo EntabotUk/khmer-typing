@@ -1554,18 +1554,9 @@ input:checked + .slider:before {
     border: 3px solid var(--accent-gold);
     box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
 }
-.mission-intro:not(.hide) .mission-box { animation: missionEnter 0.6s steps(6) both; }
-.mission-intro:not(.hide) .space-rule { animation: fadeUp 0.6s ease both; }
-.mission-intro:not(.hide) .space-rule:nth-of-type(1) { animation-delay: 0.7s; }
-.mission-intro:not(.hide) .space-rule:nth-of-type(2) { animation-delay: 1.4s; }
-@keyframes missionEnter {
-    from { transform: scale(0.6); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-@keyframes fadeUp {
-    from { transform: translateY(10px); opacity: 0; }
-    to { transform: none; opacity: 1; }
-}
+/* one smooth fade of the finished card: the graphics card does it alone, whatever the scene is busy with */
+.mission-intro { opacity: 1; transition: opacity 0.25s ease-out; will-change: opacity; }
+.mission-intro.waiting { opacity: 0.001; transition: none; }   /* not 0: the browser would put off painting it */
 .mission-tag {
     color: var(--primary-cyan);
     font-weight: 700;

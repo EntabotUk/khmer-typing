@@ -150,10 +150,11 @@ function* buildSteps(name) {
   return built[name];
 }
 
+let hero = null, rehearsal = -1;   // one explorer for all scenes; which enemy to draw once behind the start menu (-1: none)
 function sceneFor(name) {
   return (app) => {
     const T = buildTheme(name);
-    const hero = createExplorer();
+    hero ??= createExplorer();
     const enemies = createEnemies(stageEl, name);
     const camera = { x: 0, y: 0 }, PERIOD = T.period;
     let camX = worldX(), walk = stageEl.dataset.walk, t = 0;
@@ -202,6 +203,7 @@ function sceneFor(name) {
 
         // the enemies
         enemies.draw(r, t, camera.x, toFrame);
+        if (rehearsal >= 0) enemies.rehearse(r, rehearsal, camera.x + 320, FLOOR_Y);
         PERF.render += performance.now() - tr0; PERF.frames++;
       },
     };
@@ -270,8 +272,8 @@ if (app) {
     for (const n of Object.keys(PLANS)) {
       if (!covered()) break;
       warming = n;
-      for (let i = 0; i < 4 && covered(); i++) await new Promise((ok) => requestAnimationFrame(ok));
-      warming = null;
+      for (let i = 0; i < 9 && covered(); i++) { rehearsal = i; await new Promise((ok) => requestAnimationFrame(ok)); }   // longer than any cast
+      warming = null; rehearsal = -1;
       await new Promise((ok) => setTimeout(ok, 120));
     }
   })();
