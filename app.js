@@ -1214,11 +1214,11 @@ class TypingAdventureGame {
                 classStr = "char-future";
             }
 
-            // Visually display ZWSP and standard Space
+            // The invisible space (ZWSP) shows as a small dot, the ordinary one as the gap it is
             if (char === '\u200B') {
-                html += `<span class="zwsp-visual-indicator ${classStr}" style="color: #00d2ff; margin: 0 4px; opacity: 0.6; font-weight: bold;">|</span>`;
+                html += `<span class="zwsp-dot ${classStr}">&nbsp;</span>`;
             } else if (char === ' ') {
-                html += `<span class="char-space-indicator ${classStr}">␣</span>`;
+                html += `<span class="space-gap ${classStr}">&nbsp;</span>`;
             } else {
                 html += `<span class="${classStr}">${char}</span>`;
             }

@@ -757,26 +757,25 @@ body {
     75% { transform: translateX(6px); }
 }
 
-/* Space indicator styling inside the prompt box */
-.char-space-indicator {
+/* The two spaces between words: a quiet dot for the invisible one, a plain gap for the ordinary one */
+.zwsp-dot, .space-gap {
     display: inline-block;
-    color: rgba(255, 255, 255, 0.75);
-    border: 2px solid rgba(255, 255, 255, 0.45);
-    padding: 0 4px;
-    line-height: 1.1;
-    font-size: 1.2rem;
-    margin: 0 6px;
-    font-family: var(--font-ui);
-    vertical-align: middle;
+    position: relative;
+    padding: 0;
 }
-
-.char-space-indicator.char-current {
-    color: var(--accent-gold);
+.zwsp-dot { width: 0.6em; }
+.space-gap { width: 1.1em; }
+.zwsp-dot::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 2px);
+    top: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    background: currentColor;
+    opacity: 0.55;
 }
-
-.char-space-indicator.char-correct {
-    color: #4aeb6b;
-}
+.zwsp-dot.char-current::before { opacity: 1; }
 
 /* --- Guide Banner --- */
 .guide-banner {
@@ -1583,6 +1582,7 @@ input:checked + .slider:before {
     border: 3px solid currentColor;
 }
 .space-glyph.zwsp { color: #00d2ff; }
+.space-glyph.zwsp::before { content: ''; width: 6px; height: 6px; background: currentColor; }
 .space-glyph.normal { color: #ffffff; }
 .space-rule-key { color: var(--accent-gold); font-weight: 700; }
 .space-rule-text { color: var(--text-light); font-size: 0.9rem; opacity: 0.85; }
