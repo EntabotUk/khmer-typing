@@ -2,7 +2,7 @@
 
 # យាត្រា
 
-### The Khmer Unicode adventure game
+### A Khmer Unicode typing game
 
 ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់មនុស្សគ្រប់គ្នា
 <br>
