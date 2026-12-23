@@ -103,6 +103,7 @@
         start: () => go('lessons'), endless: () => start(LESSONS.length - 1), settings: () => go('settings'), back: () => go('main'),
         switch: (el) => { const s = switches[el.dataset.switch]; s.set(!s.on()); showSettings(); },
         play: () => start(picked.lessons),
+        suggest: () => window.open('https://www.facebook.com/EntabotUk', '_blank', 'noopener'),   // where players send ideas
     };
     function open() {   // from the pause and results screens
         ['pause-overlay', 'level-complete-overlay'].forEach((id) => $(id).classList.add('hide'));

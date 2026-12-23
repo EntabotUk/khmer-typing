@@ -2,67 +2,90 @@
 
 # យាត្រា
 
-### The Khmer unicode adventure game
+### The Khmer Unicode adventure game
 
-ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់កុមារ
+ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់មនុស្សគ្រប់គ្នា
 <br>
-A pixel-art game that teaches children to type in Khmer Unicode
+A pixel-art game for anyone who wants to learn to type in Khmer Unicode
 
 **[▶ លេងឥឡូវនេះ · Play now](https://entabotuk.github.io/khmer-typing/)**
 
-![Main menu with Angkor Wat at sunset](assets/readme/menu.png)
+![The explorer moves past creatures as Khmer words are typed](assets/readme/typing.gif)
 
 </div>
 
-Guide an explorer through the jungle and into the temples of Angkor. Each key you type correctly helps the explorer past the creatures in the way. The lessons start with single letters and build up to whole paragraphs.
+ដឹកនាំអ្នកផ្សងព្រេងឆ្លងកាត់ព្រៃ ចូលទៅក្នុងប្រាសាទអង្គរ។ រាល់ពេលដែលអ្នកវាយត្រឹមត្រូវ អ្នកផ្សងព្រេងនឹងឆ្លងផុតសត្វដែលនៅតាមផ្លូវ។ មេរៀនចាប់ផ្តើមពីអក្សរនីមួយៗ រហូតដល់កថាខណ្ឌពេញលេញ។
+
+Guide an explorer through the jungle and into the temples of Angkor. Each time you type correctly, the explorer gets past the creatures in the way. The lessons start with single letters and build up to whole paragraphs.
+
+ល្បែងនេះសម្រាប់អ្នកដែលចេះអានអក្សរខ្មែរ ហើយចង់រៀនវាយ។ វាបង្រៀនពីទីតាំងគ្រាប់ចុច មិនមែនបង្រៀនអានទេ។
+
+The game is for people who can already read Khmer and want to learn to type it. It teaches where the keys are, not how to read.
+
+![Main menu with Angkor Wat at sunset](assets/readme/menu.png)
 
 ## មេរៀន · Lessons
 
-| | មេរៀន | Lesson | What you practise |
-|---|---|---|---|
-| 1 | ព្យញ្ជនៈគ្រឹះ | Basic Consonants | ក ខ គ ឃ ង and the rest of the consonants |
-| 2 | ស្រៈនិស្ស័យ | Dependent Vowels | Vowels joined to consonants, then in words |
-| 3 | ស្រៈពេញតួ | Independent Vowels | ឥ ឦ ឧ ឯ ឲ, then in words |
-| 4 | ជើងព្យញ្ជនៈ | Consonant Subscripts | Words such as ខ្មែរ and ភ្នំពេញ |
-| 5 | ពាក្យទូទៅ | Common Words | Rows of ten everyday words |
-| 6 | កថាខណ្ឌ | Paragraphs | Real text with both kinds of space |
-| ∞ | ផ្សងព្រេងគ្មានទីបញ្ចប់ | Endless Adventure | Keep going for as long as you can |
+| | មេរៀន · Lesson | អ្វីដែលអ្នកហាត់ · What you practise |
+|---|---|---|
+| 1 | ព្យញ្ជនៈគ្រឹះ<br>Basic Consonants | ព្យញ្ជនៈទាំងអស់ ដូចជា ក ខ គ ឃ ង<br>All the consonants |
+| 2 | ស្រៈនិស្ស័យ<br>Dependent Vowels | ស្រៈផ្សំជាមួយព្យញ្ជនៈ រួចក្នុងពាក្យ<br>Vowels joined to consonants, then in words |
+| 3 | ស្រៈពេញតួ<br>Independent Vowels | ឥ ឦ ឧ ឯ ឲ រួចក្នុងពាក្យ<br>Independent vowels, then in words |
+| 4 | ជើងព្យញ្ជនៈ<br>Consonant Subscripts | ពាក្យដូចជា ខ្មែរ និង ភ្នំពេញ<br>Words with subscript consonants |
+| 5 | ពាក្យទូទៅ<br>Common Words | ពាក្យប្រើប្រចាំថ្ងៃ ម្តងដប់ពាក្យ<br>Everyday words, ten at a time |
+| 6 | កថាខណ្ឌ<br>Paragraphs | អត្ថបទពេញ ជាមួយចន្លោះទាំងពីរប្រភេទ<br>Full text with both kinds of space |
+| ∞ | ផ្សងព្រេងគ្មានទីបញ្ចប់<br>Endless Adventure | លេងបានយូរតាមចិត្ត<br>Keep going for as long as you can |
 
-New players start at Lesson 1. After that, a **បានណែនាំ · Recommended** line marks the next lesson to play.
+អ្នកលេងថ្មីចាប់ផ្តើមពីមេរៀនទី ១។ បន្ទាប់មក សញ្ញា **បានណែនាំ** នឹងបង្ហាញមេរៀនដែលគួរលេងបន្ទាប់។
+
+New players start at Lesson 1. After that, a **Recommended** line marks the next lesson to play.
 
 ![Lesson cards](assets/readme/lessons.png)
 
-## Features
+## លក្ខណៈពិសេស · Features
 
-- **On-screen keyboard** that lights up the next key, including Shift
-- **Progress inside each word**, so you can see which letter or vowel comes next
-- **Live speed, accuracy, time, score and errors**
-- **Moving pixel-art scenes** inspired by Cambodia: jungle, villages, stone faces, temple halls and rooftops
-- **Zero-width space practice** in Lesson 6, which can be switched off in Settings
+- **ក្តារចុចលើអេក្រង់** បង្ហាញគ្រាប់ចុចបន្ទាប់ រួមទាំង Shift<br>**On-screen keyboard** that lights up the next key, including Shift
+- **បង្ហាញវឌ្ឍនភាពក្នុងពាក្យនីមួយៗ** ដើម្បីឱ្យដឹងថាត្រូវវាយអ្វីបន្ទាប់<br>**Progress inside each word**, so you can see what to type next
+- **ល្បឿន ភាពត្រឹមត្រូវ ពេលវេលា ពិន្ទុ និងកំហុស** ខណៈពេលកំពុងលេង<br>**Live speed, accuracy, time, score and errors**
+- **ឈុតឆាកមានចលនា** ដូចជា ព្រៃ ភូមិ ប្រាសាទមុខថ្ម និងក្នុងប្រាសាទ<br>**Moving pixel-art scenes**: jungle, villages, stone faces and temple halls
+- **ហាត់វាយចន្លោះមើលមិនឃើញ** ក្នុងមេរៀនទី ៦ ហើយអាចបិទបាន<br>**Zero-width space practice** in Lesson 6, which you can switch off
 
-| Lesson 4 | Lesson 5 |
+![Lesson 5, typing common words inside a temple](assets/readme/lesson-5.png)
+
+## មុនពេលលេង · Before you play
+
+អ្នកត្រូវការកុំព្យូទ័រដែលមានក្តារចុច។ ល្បែងនេះមិនទាន់លេងលើទូរសព្ទ ឬថេប្លេតបានទេ។
+
+You need a computer with a keyboard. The game isn't made for phones or tablets.
+
+1. បន្ថែមក្តារចុច **Khmer (NIDA)** ក្នុងការកំណត់ភាសារបស់ Windows។<br>Add the **Khmer (NIDA)** keyboard in the Windows language settings.
+2. ប្តូរទៅក្តារចុចនោះ មុនពេលចុចចាប់ផ្តើម។<br>Switch to it before you press Start.
+
+ភាសាខ្មែរប្រើចន្លោះពីរប្រភេទ៖ · Khmer uses two kinds of space:
+
+| គ្រាប់ចុច · Key | លទ្ធផល · What it types |
 |---|---|
-| ![Lesson 4, typing words with subscripts](assets/readme/lesson-4.png) | ![Lesson 5, typing common words inside a temple](assets/readme/lesson-5.png) |
+| **Space** | ចន្លោះមើលមិនឃើញ សម្រាប់ចែកពាក្យ<br>A zero-width space: invisible, it marks where a word ends |
+| **Shift + Space** | ដកឃ្លាធម្មតា ដែលមើលឃើញ<br>A normal space, which leaves a visible gap |
 
-## Before you play
+ប្លង់ក្តារចុចសម្រាប់ Mac នឹងចេញនៅពេលក្រោយ។
 
-You need a computer with a physical keyboard and an up-to-date browser. The game isn't made for phones or tablets.
+The Mac layout will be released later.
 
-1. Add the **Khmer (NIDA)** keyboard in your computer's language settings.
-2. Switch to it before you press Start.
+## មតិយោបល់ · Suggestions
 
-Khmer uses two kinds of space, and the game treats them differently:
+ឃើញកំហុស ឬមានគំនិតល្អៗមែនទេ? សូមផ្ញើសារមកខ្ញុំ។
 
-| Key | What it types |
-|---|---|
-| **Space** | A zero-width space. It is invisible and marks where one word ends. |
-| **Shift + Space** | A normal space, which leaves a visible gap. |
+Found a mistake, or have an idea? Send me a message.
 
-The game currently follows the Windows Khmer (NIDA) layout. Support for the Mac's own Khmer layout is planned, so on a Mac some keys may not match yet.
+- Facebook: [EntabotUk](https://www.facebook.com/EntabotUk)
+- Email: [Bort.anovia56@gmail.com](mailto:Bort.anovia56@gmail.com)
 
-## Run it on your computer
+## ដំណើរការលើកុំព្យូទ័ររបស់អ្នក · Run it on your computer
 
-The game is plain HTML, CSS and JavaScript, so there is nothing to build. It has to be opened through a small local web server, not by double-clicking `index.html`. With [Python](https://www.python.org/) installed:
+ត្រូវបើកល្បែងតាមម៉ាស៊ីនមេតូចមួយ មិនមែនចុចបើក `index.html` ផ្ទាល់ទេ។ ត្រូវមាន [Python](https://www.python.org/) ជាមុន។
+
+The game has to be opened through a small local web server, not by double-clicking `index.html`. With [Python](https://www.python.org/) installed:
 
 ```bash
 git clone https://github.com/EntabotUk/khmer-typing.git
@@ -70,23 +93,16 @@ cd khmer-typing
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000>.
+បន្ទាប់មក បើក · Then open <http://localhost:8000>
 
-| Folder or file | What it holds |
-|---|---|
-| `app.js` | The typing game |
-| `lessons/` | The words and text for each lesson |
-| `layout_nida.json`, `layout_macos.json` | The keyboard layouts (the Mac one isn't in use yet) |
-| `menu/` | The main menu |
-| `scene/` | The scenes, the creatures and the graphics engine |
+## អ្នកបង្កើត · Credits
 
-## Credits
+បង្កើតដោយ **អ៊ុក ឥន្ទបុត្រ** · Made by **Entabot UK**
 
-- Graphics engine: [pixelcore](https://github.com/xikhar/pixelcore) by Shikhar, under the MIT License
-- Fonts: Moul, Hanuman, Kantumruy Pro, Cinzel and Outfit, from Google Fonts
+ឧបករណ៍ AI ដែលបានប្រើ · AI tools and skills used:
 
-## រក្សាសិទ្ធិ · Copyright
+- [Claude Code](https://claude.com/claude-code): ជួយសរសេរកូដ គូររូប និងរៀបចំអត្ថបទមេរៀន · helped with the code, art and lesson texts
+- [pixelcore](https://github.com/xikhar/pixelcore) (Shikhar, MIT License): ក្រាហ្វិកភីកសែល · pixel-art graphics
+- [grill-me, grilling](https://github.com/mattpocock/skills) (Matt Pocock): រៀបចំផែនការ README នេះ · planning this README
 
-Copyright © 2026 Entabot UK / អ៊ុក ឥន្ទបុត្រ. All rights reserved. រក្សាសិទ្ធិគ្រប់យ៉ាង។
-
-You may play the game for free. You may not copy, change, publish, sell or share its code, artwork or lesson content without written permission. See [LICENSE](LICENSE).
+ពុម្ពអក្សរ · Fonts: Moul, Hanuman, Kantumruy Pro, Cinzel, Outfit (Google Fonts)

@@ -34,6 +34,9 @@
 .menu-list button > * { position: relative; }
 .menu-list b { display: block; font-size: calc(var(--u) * 30); font-weight: 700; line-height: 1.35; transition: transform 0.15s ease; transform-origin: 0 100%; }
 .menu-list span { display: block; font: 600 calc(var(--u) * 16)/1.4 var(--font-ui); letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.85; }
+.menu-list .small { height: calc(var(--u) * 58); }
+.menu-list .small b { font-size: calc(var(--u) * 21); font-weight: 600; }
+.menu-list button.small::after { left: calc(var(--u) * 27); top: calc(var(--u) * 10); width: calc(var(--u) * 26); height: calc(var(--u) * 38); }
 .menu-list .on { color: #fff3d6; border-left-color: #ffb43c; }
 .menu-list .on::before { opacity: 1; }
 .menu-list .on b { transform: scale(1.14); }
