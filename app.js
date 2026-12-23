@@ -432,7 +432,6 @@ class TypingAdventureGame {
     restartStats() {
         this.placeWorldAtRandom();
         this.endlessScene = -1; // Endless starts in the jungle again
-        this.paragraphQueue = null;
         this.score = 0;
         this.correctCharsTyped = 0;
         this.totalCharsTyped = 0;
@@ -653,8 +652,9 @@ class TypingAdventureGame {
         if (this.currentLesson === 'endless') {
             // Endless mode compiles 4 random words separated by ZWSP
             const words = [];
-            for (let i = 0; i < 4; i++) {
-                words.push(pool[Math.floor(Math.random() * pool.length)]);
+            while (words.length < 4) {
+                const word = pool[Math.floor(Math.random() * pool.length)];
+                if (!words.includes(word)) words.push(word);
             }
             // Join words using Zero Width Space (ZWSP)
             text = words.join('\u200B');
@@ -731,15 +731,11 @@ class TypingAdventureGame {
             }
             text = parsed.join('');
         } else {
-            // Level mode picks a random sentence/block; paragraphs never repeat in one run
-            if (this.currentLesson === 'sentences') {
-                if (!this.paragraphQueue || !this.paragraphQueue.length) {
-                    this.paragraphQueue = [...pool].sort(() => Math.random() - 0.5);
-                }
-                text = this.paragraphQueue.shift();
-            } else {
-                text = pool[Math.floor(Math.random() * pool.length)];
-            }
+            // The lists of Lessons 5 and 6 run from easy to hard. Each is cut into as many steps as a run has
+            // phrases, and every step gives one of its own, so a run gets harder and never repeats a phrase.
+            const steps = this.getTargetPhrases(), size = pool.length / steps, step = Math.min(this.phrasesCleared, steps - 1);
+            const group = pool.slice(Math.floor(step * size), Math.floor((step + 1) * size));
+            text = group[Math.floor(Math.random() * group.length)];
         }
 
         this.currentText = text;
