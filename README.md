@@ -1,8 +1,6 @@
 <div align="center">
 
-# យាត្រា
-
-### A Khmer Unicode typing game
+<a href="https://entabotuk.github.io/khmer-typing/"><img src="assets/readme/banner.png" alt="យាត្រា - A Khmer Unicode typing game" width="100%"></a>
 
 ល្បែងរៀនវាយអក្សរខ្មែរយូនីកូដ សម្រាប់មនុស្សគ្រប់គ្នា
 <br>
@@ -21,8 +19,6 @@ Guide an explorer through the jungle and into the temples of Angkor. Each time y
 ល្បែងនេះសម្រាប់អ្នកដែលចេះអានអក្សរខ្មែរ ហើយចង់រៀនវាយ។ វាបង្រៀនពីទីតាំងគ្រាប់ចុច មិនមែនបង្រៀនអានទេ។
 
 The game is for people who can already read Khmer and want to learn to type it. It teaches where the keys are, not how to read.
-
-![Main menu with Angkor Wat at sunset](assets/readme/menu.png)
 
 ## មេរៀន · Lessons
 
