@@ -484,6 +484,7 @@
                 <div class="menu-list settings">
                     <button type="button" data-do="switch" data-switch="sound"><b>សំឡេង</b><span>Sound</span><i class="state"></i></button>
                     <button type="button" data-do="switch" data-switch="keyboard"><b>ក្តារចុចនិម្មិត</b><span>On-screen keyboard</span><i class="state"></i></button>
+                    <button type="button" data-do="switch" data-switch="zwsp"><b>ចន្លោះ&#8203;មើល&#8203;មិន&#8203;ឃើញ</b><span>Zero-width spaces</span><i class="state"></i></button>
                     <button type="button" data-do="switch" data-switch="fullscreen"><b>ពេញអេក្រង់</b><span>Full screen</span><i class="state"></i></button>
                     <button type="button" data-do="back"><b>ត្រឡប់ក្រោយ</b><span>Back</span></button>
                 </div>
@@ -564,18 +565,28 @@
             <div class="pause-menu-box mission-box">
                 <div class="mission-tag">បេសកកម្មទី ៦ · MISSION 6</div>
                 <h2 class="pause-title">កថាខណ្ឌ / Paragraphs</h2>
-                <div class="space-rule">
+                <div class="space-rule zwsp-rule">
                     <span class="space-glyph zwsp"></span>
                     <div>
-                        <div class="space-rule-key">Space · ចន្លោះមើលមិនឃើញ (ZWSP)</div>
-                        <div class="space-rule-text">Separates words without a visible gap, so lines break between words, never inside one.</div>
+                        <div class="space-rule-key" lang="km">ចន្លោះ&#8203;មើល&#8203;មិន&#8203;ឃើញ <kbd>Space</kbd></div>
+                        <div class="space-rule-en">Zero-width space</div>
+                        <p class="space-rule-text" lang="km">ចុច Space រវាង&#8203;ពាក្យ&#8203;នីមួយៗ។ វា&#8203;មើល&#8203;មិន&#8203;ឃើញ តែ&#8203;វា&#8203;ប្រាប់&#8203;កុំព្យូទ័រ&#8203;ថា&#8203;ពាក្យ&#8203;នីមួយៗ&#8203;ចប់&#8203;ត្រង់&#8203;ណា។ ដូច្នេះ ពាក្យ&#8203;មិន&#8203;ដាច់&#8203;ជា&#8203;ពីរ&#8203;នៅ&#8203;ចុង&#8203;បន្ទាត់&#8203;ទេ។</p>
+                        <p class="space-rule-en">Press Space between words. You can't see it, but it tells the computer where each word ends, so no word is cut in two at the end of a line.</p>
+                        <div class="space-example">
+                            <span><small>អ្នក&#8203;វាយ · You type</small><b>ខ្ញុំ<i></i>ទៅ<i></i>សាលារៀន</b></span>
+                            <em>→</em>
+                            <span><small>អ្នក&#8203;ឃើញ · You see</small><b>ខ្ញុំទៅសាលារៀន</b></span>
+                        </div>
+                        <label class="zwsp-switch"><span class="switch"><input type="checkbox" id="intro-toggle-zwsp" checked><span class="slider"></span></span><span>ហាត់&#8203;វាយ&#8203;ចន្លោះ&#8203;មើល&#8203;មិន&#8203;ឃើញ<small>Practise zero-width spaces</small></span></label>
                     </div>
                 </div>
                 <div class="space-rule">
                     <span class="space-glyph normal"></span>
                     <div>
-                        <div class="space-rule-key">Shift + Space · ដកឃ្លាធម្មតា</div>
-                        <div class="space-rule-text">A space you can see, used between phrases and sentences.</div>
+                        <div class="space-rule-key" lang="km">ដកឃ្លា&#8203;ធម្មតា <kbd>Shift + Space</kbd></div>
+                        <div class="space-rule-en">Normal space</div>
+                        <p class="space-rule-text" lang="km">ចុច Shift + Space រវាង&#8203;ឃ្លា និង&#8203;ប្រយោគ។ វា&#8203;បង្ហាញ&#8203;ជា&#8203;ចន្លោះ&#8203;ទំនេរ។</p>
+                        <p class="space-rule-en">Press Shift + Space between phrases and sentences. It shows as a gap.</p>
                     </div>
                 </div>
                 <div class="press-any-key">ចុចគ្រាប់ចុចណាមួយ ដើម្បីបន្ត · Press any key to continue</div>
@@ -599,6 +610,13 @@
                         <span class="setting-label">សំឡេង / Audio Effects</span>
                         <label class="switch">
                             <input type="checkbox" id="pause-toggle-sound" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-row">
+                        <span class="setting-label">ចន្លោះមើលមិនឃើញ / Zero-width Spaces</span>
+                        <label class="switch">
+                            <input type="checkbox" id="pause-toggle-zwsp" checked>
                             <span class="slider"></span>
                         </label>
                     </div>

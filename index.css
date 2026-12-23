@@ -1548,7 +1548,7 @@ input:checked + .slider:before {
 /* ---------- Mission intro (before Lesson 6) ---------- */
 .mission-intro { z-index: 110; backdrop-filter: none; } /* a blur over the moving scene would be worked out again every frame */
 .mission-box {
-    max-width: 560px;
+    max-width: 660px;
     border-radius: 0;
     border: 3px solid var(--accent-gold);
     box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
@@ -1566,7 +1566,7 @@ input:checked + .slider:before {
 .mission-box .pause-title { text-align: center; }
 .space-rule {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
     margin: 14px 0;
     text-align: left;
@@ -1584,8 +1584,28 @@ input:checked + .slider:before {
 .space-glyph.zwsp { color: #00d2ff; }
 .space-glyph.zwsp::before { content: ''; width: 6px; height: 6px; background: currentColor; }
 .space-glyph.normal { color: #ffffff; }
-.space-rule-key { color: var(--accent-gold); font-weight: 700; }
-.space-rule-text { color: var(--text-light); font-size: 0.9rem; opacity: 0.85; }
+.space-rule-key { color: var(--accent-gold); font-weight: 700; font-size: 1.15rem; line-height: 1.6; }
+.space-rule-key kbd {
+    margin-left: 8px;
+    padding: 1px 8px;
+    font: 700 0.8rem var(--font-ui);
+    color: var(--text-light);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+}
+.space-rule p { margin: 5px 0 0; }
+.space-rule-text { color: var(--text-light); font-size: 1rem; line-height: 1.7; }
+.space-rule-en { color: var(--text-light); font-size: 0.84rem; line-height: 1.4; opacity: 0.68; }
+.space-example { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
+.space-example small { display: block; font-size: 0.75rem; opacity: 0.7; }
+.space-example b { font-size: 1.15rem; line-height: 1.7; }
+.space-example b i { display: inline-block; width: 5px; height: 5px; margin: 0 5px; vertical-align: middle; background: var(--primary-cyan); }
+.space-example em { font-style: normal; line-height: 1.95rem; color: var(--primary-cyan); }
+.zwsp-switch { display: inline-flex; align-items: center; gap: 12px; margin-top: 12px; line-height: 1.4; cursor: pointer; }
+.zwsp-switch small { display: block; font-size: 0.8rem; opacity: 0.7; }
+.zwsp-off .space-glyph.zwsp,
+.zwsp-off .zwsp-rule p,
+.zwsp-off .space-example { opacity: 0.35; }
+
 .press-any-key {
     margin-top: 18px;
     text-align: center;
@@ -1600,6 +1620,15 @@ input:checked + .slider:before {
 @keyframes pressBlink {
     from { opacity: 1; }
     to { opacity: 0.2; }
+}
+
+/* the card on a low window */
+@media (max-height: 760px) {
+    .mission-box { padding: 14px 32px; }
+    .mission-box .pause-title { margin: 0 0 4px; }
+    .mission-box .space-rule { margin: 6px 0; }
+    .mission-box .press-any-key { margin-top: 8px; }
+    .space-example, .zwsp-switch { margin-top: 6px; }
 }
 
 /* ---------- Pixel stage (scene/stage.js draws the lit scene on a canvas) ---------- */

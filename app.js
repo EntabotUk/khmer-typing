@@ -232,7 +232,9 @@ class TypingAdventureGame {
             completeLevelSelect: document.getElementById('complete-level-select'),
             btnRestartLesson: document.getElementById('btn-restart-lesson'),
             btnNextLesson: document.getElementById('btn-next-lesson'),
-            missionIntro: document.getElementById('mission-intro-overlay')
+            missionIntro: document.getElementById('mission-intro-overlay'),
+            introToggleZwsp: document.getElementById('intro-toggle-zwsp'),
+            pauseToggleZwsp: document.getElementById('pause-toggle-zwsp')
         };
 
         // Bind events
@@ -252,6 +254,11 @@ class TypingAdventureGame {
 
         // Bind pause overlay events
         this.dom.pauseToggleKeyboard.addEventListener('change', (e) => this.setKeyboardVisibility(e.target.checked));
+        [this.dom.introToggleZwsp, this.dom.pauseToggleZwsp].forEach(box => box.addEventListener('change', () => {
+            this.setZwsp(box.checked);
+            box.blur(); // the next key must reach the game
+        }));
+        this.loadZwspSetting();
         this.dom.pauseToggleSound.addEventListener('change', (e) => this.setSoundEnabled(e.target.checked));
         this.dom.pauseLevelSelect.addEventListener('change', (e) => {
             this.changeLesson(e.target.value);
@@ -514,6 +521,26 @@ class TypingAdventureGame {
         if (lessonKey === 'sentences') this.showMissionIntro();
     }
 
+    // Zero-width spaces can be switched off: then the words of a phrase follow each other with nothing to type
+    // between them. The switch is on the card, in the pause menu and in the settings; the browser remembers it.
+    loadZwspSetting() {
+        let on = true;
+        try { on = localStorage.getItem('khmer-typing.zwsp') !== 'off'; } catch (e) { /* no storage: on */ }
+        this.setZwsp(on);
+    }
+
+    setZwsp(on) {
+        const changed = this.zwspOn !== undefined && this.zwspOn !== on;
+        this.zwspOn = on;
+        this.dom.introToggleZwsp.checked = on;
+        this.dom.pauseToggleZwsp.checked = on;
+        this.dom.missionIntro.classList.toggle('zwsp-off', !on);
+        if (!changed) return;
+        try { localStorage.setItem('khmer-typing.zwsp', on ? 'on' : 'off'); } catch (e) { /* until the page closes */ }
+        // the text on show starts over in its new form
+        if (['sentences', 'endless'].includes(this.currentLesson)) this.loadNextText(true);
+    }
+
     // Lesson 6 opens with a card on the two kinds of space. Keys are ignored for
     // 3 seconds, then "press any key to continue" appears and any key starts the lesson.
     showMissionIntro() {
@@ -642,7 +669,8 @@ class TypingAdventureGame {
     }
 
     // Load next text block based on selected lesson
-    loadNextText() {
+    // again: the same text once more (the zero-width spaces were switched on or off)
+    loadNextText(again = false) {
         let pool = GAME_LESSONS[this.currentLesson];
         let text = "";
 
@@ -651,13 +679,14 @@ class TypingAdventureGame {
 
         if (this.currentLesson === 'endless') {
             // Endless mode compiles 4 random words separated by ZWSP
-            const words = [];
+            const words = again ? this.endlessWords : [];
             while (words.length < 4) {
                 const word = pool[Math.floor(Math.random() * pool.length)];
                 if (!words.includes(word)) words.push(word);
             }
-            // Join words using Zero Width Space (ZWSP)
-            text = words.join('\u200B');
+            this.endlessWords = words;
+            // Join words using Zero Width Space (ZWSP); without it, single words stand apart with normal spaces
+            text = words.join(this.zwspOn ? '\u200B' : ' ');
         } else if (isIsolatedTargetMode) {
             if (this.currentLesson === 'consonants') {
                 if (this.successfulClears >= 33) {
@@ -743,7 +772,7 @@ class TypingAdventureGame {
                 }
                 text = group.slice(0, 10).join(' ');
             } else {
-                text = group[Math.floor(Math.random() * group.length)];
+                text = again ? this.currentText : group[Math.floor(Math.random() * group.length)];
             }
         }
 
@@ -773,6 +802,15 @@ class TypingAdventureGame {
                 }
                 parsed.push(tempArr[i]);
             }
+        }
+        // With zero-width spaces switched off they are taken out, but where each word starts is kept
+        this.wordBreaks = new Set();
+        if (!this.zwspOn && this.isWordLesson()) {
+            const kept = [];
+            for (const c of parsed) {
+                if (c === '\u200B') this.wordBreaks.add(kept.length); else kept.push(c);
+            }
+            parsed = kept;
         }
         this.textCodepoints = parsed;
 
@@ -849,7 +887,7 @@ class TypingAdventureGame {
 
         let words = 0;
         for (let i = 0; i < this.textCodepoints.length; i++) {
-            if (!this.isWordSeparator(this.textCodepoints[i]) && this.isWordSeparator(this.textCodepoints[i - 1])) words++;
+            if (!this.isWordSeparator(this.textCodepoints[i]) && (this.isWordSeparator(this.textCodepoints[i - 1]) || this.wordBreaks.has(i))) words++;
         }
 
         const pick = this.mobPicker();
@@ -879,7 +917,7 @@ class TypingAdventureGame {
     // Called after each correct key in a word lesson
     advanceWordEnemies() {
         const justTyped = this.textCodepoints[this.typedIndex - 1];
-        const wordDone = !this.isWordSeparator(justTyped) && this.isWordSeparator(this.textCodepoints[this.typedIndex]);
+        const wordDone = !this.isWordSeparator(justTyped) && (this.isWordSeparator(this.textCodepoints[this.typedIndex]) || this.wordBreaks.has(this.typedIndex));
         if (!wordDone || !this.wordEnemies.length) return false;
 
         const front = this.wordEnemies.shift();
@@ -1053,7 +1091,7 @@ class TypingAdventureGame {
     // The end (exclusive) of the word that starts at an index of the text; the index itself if it is a separator
     wordEnd(from) {
         let end = from;
-        while (end < this.textCodepoints.length && !this.isWordSeparator(this.textCodepoints[end])) end++;
+        while (end < this.textCodepoints.length && !this.isWordSeparator(this.textCodepoints[end]) && !(end > from && this.wordBreaks.has(end))) end++;
         return end;
     }
 
@@ -1871,7 +1909,7 @@ class TypingAdventureGame {
             // One obstacle is one letter or one word; only words (several letters) count
             finished = Array.from(typed).length > 1 && !GAME_LESSONS.vowels.includes(typed);
         } else {
-            finished = !isSeparator(typed) && isSeparator(this.textCodepoints[this.typedIndex]);
+            finished = !isSeparator(typed) && (isSeparator(this.textCodepoints[this.typedIndex]) || this.wordBreaks.has(this.typedIndex));
         }
         const clean = finished && !this.wordHasMistake;
         if (finished || ['consonants', 'vowels', 'independent_vowels', 'subscripts'].includes(this.currentLesson)) this.wordHasMistake = false;

@@ -53,6 +53,7 @@
     const switches = {
         sound: { on: () => $('pause-toggle-sound').checked, set: (v) => gameInstance.setSoundEnabled(v) },
         keyboard: { on: () => $('pause-toggle-keyboard').checked, set: (v) => gameInstance.setKeyboardVisibility(v) },
+        zwsp: { on: () => $('pause-toggle-zwsp').checked, set: (v) => gameInstance.setZwsp(v) },
         fullscreen: { on: () => !!document.fullscreenElement, set: (v) => (v ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {}) },
     };
     function showSettings() {
