@@ -31,6 +31,9 @@ export const VIEW_W = 640, VIEW_H = 150, SCALE = 2;
 setFrame(VIEW_W, VIEW_H);
 /** world px each theme's background repeats over: the camera wraps by it, so the scene never ends */
 const PERIODS = { temple: HALLS_PERIOD, forest: FOREST_PERIOD, village: VILLAGE_PERIOD, causeway: CAUSEWAY_PERIOD, roof: ROOF_PERIOD };
+// parts of the light shader no scene here uses (env.frame with a rim; a rim that is not a lit plane): without them the
+// first visit, when the browser has to compile it, is seconds shorter. A scene that needs them must take them out here.
+const LEAN = '#define NO_FRAME_RIM\n#define RIM_PLANE_ONLY\n';
 const FLOOR_Y = VIEW_H - 15;  // the DOM floor is 30 css px high
 
 // what each plan leaves to be drawn moving
@@ -213,7 +216,7 @@ function sceneFor(name) {
 // start after the game has drawn and settled, so the engine's set-up never delays the first screen
 await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 300)));
 const T0 = performance.now();
-let app = null;
+let app = null, settled = () => true;   // settled: the scene of the lesson on show is the one being drawn
 await halls; await roof;
 const first = PLANS[themeOf()] ? themeOf() : 'forest';
 try {
@@ -222,7 +225,7 @@ try {
   // in the background, so the menu and the typing never wait for it.
   // (the first theme is prepared meanwhile: the one of the lesson on show, so nothing is made and thrown away)
   await prepareTheme(first);
-  const rendererOptions = { nopasses: 'gi', depth: buildTheme(first).B.stack.depth, scale: SCALE, autoResize: false };
+  const rendererOptions = { nopasses: 'gi', defines: LEAN, depth: buildTheme(first).B.stack.depth, scale: SCALE, autoResize: false };
   const spare = document.createElement('canvas');
   await prelinkPrograms(createContext(canvas).gl, () => createRenderer(spare, { width: VIEW_W, height: VIEW_H, ...rendererOptions }));
   spare.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -242,6 +245,7 @@ try {
 
 if (app) {
   let current = first, warming = null;
+  settled = () => !warming && (!PLANS[themeOf()] || current === themeOf());
   const sync = () => {
     const theme = warming ?? themeOf();
     const on = !!PLANS[theme];
@@ -279,4 +283,4 @@ if (app) {
   })();
   console.info(`[pixel-stage] ready in ${Math.round(performance.now() - T0)} ms`);
 }
-window.pixelStage = { app, built, PERF, readyMs: performance.now() - T0 };
+window.pixelStage = { app, settled, built, PERF, readyMs: performance.now() - T0 };

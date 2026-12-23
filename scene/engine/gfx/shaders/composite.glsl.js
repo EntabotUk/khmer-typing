@@ -579,6 +579,9 @@ vec3 rimPlane(ivec2 px, float z) {
 // Rim light of a play-plane or foreground px (env.rim; see the header): its colour when a neighbour toward the light
 // is behind the play plane, plus what bleeds through from that neighbour. × the receiver's albedo by the caller.
 vec3 rimLight(ivec2 px, float z) {
+#ifdef RIM_PLANE_ONLY
+  return rimPlane(px, z);
+#else
   if (u_rimP.z > 0.5) return rimPlane(px, z);              // rim.plane: the lit plane instead of the edge
   if (z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
   ivec2 st = ivec2(u_rim.xy), hi = textureSize(u_aux, 0) - 1;
@@ -604,6 +607,7 @@ vec3 rimLight(ivec2 px, float z) {
     return r;
   }
   return vec3(0.0);
+#endif
 }
 
 // The rim on its receiver: c + rim × albedo, of which the share rim.solid is the light's own colour whatever the
@@ -681,7 +685,9 @@ void main() {
   // (an unlit material wins over the framing band: its own tone, not the band's)
   if (u_frame.a > 0.0 && z < u_frame.a) if (!munlit) {      // framing band: one fixed tone (env.frame, nearer than its z)
     vec3 fc = u_frame.rgb, fr = vec3(0.0);
+#ifndef NO_FRAME_RIM                                       // (khmer-typing: a copy of the rim loops nobody uses costs seconds to compile)
     if (u_rimCol.a > 0.5) { fr = rimLight(px, z); fc = rimAdd(fc, albedo, fr); }   // env.rim: the edge of the flat band that faces the light
+#endif
     // a rim-LINE px is never dithered, on the flat frame as on the play plane (alpha 1 = the grade leaves it alone)
     o = vec4(u_mode != 0 ? vec3(0.0) : fc, u_rimK.z > 0.5 && max(max(fr.r, fr.g), fr.b) > 0.0 ? 1.0 : 0.0);
     return;

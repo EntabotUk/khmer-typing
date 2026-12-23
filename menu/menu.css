@@ -84,6 +84,9 @@
 #menu-curtain { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #07050f; opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s 0.5s; }
 #menu-curtain.on { opacity: 1; visibility: visible; transition: opacity 0.55s ease 0.1s; }
 #menu-curtain b { font: 400 calc(var(--u) * 58)/1.9 var(--font-title); }
+#menu-curtain::after { content: 'កំពុងផ្ទុក... · Loading...'; margin-top: calc(var(--u) * 46); font: 400 max(14px, calc(var(--u) * 19))/1.6 var(--font-ui); color: #a98f7c; opacity: 0; }
+#menu-curtain.slow::after { animation: curtainWait 1.6s ease-in-out infinite; }
+@keyframes curtainWait { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 #menu-curtain span { font: 600 calc(var(--u) * 21)/1.4 var(--font-ui); letter-spacing: 0.28em; text-transform: uppercase; color: #d9c0a0; }
 
 /* pause, results and the Lesson 6 briefing */
@@ -108,4 +111,4 @@ input:checked + .slider { background-color: #c9742c; box-shadow: 0 0 8px rgba(25
 .pause-buttons.wide .pause-btn { width: auto; flex: 1 1 auto; white-space: nowrap; }
 .pause-buttons.wide { flex-direction: row; justify-content: center; margin-top: 10px; gap: 15px; }
 
-@media (prefers-reduced-motion: reduce) { #menu-scene, .title-menu .card { transition: none; } .leaving #menu-scene { transform: translate(-50%, -82%); } }
+@media (prefers-reduced-motion: reduce) { #menu-curtain.on { transition: opacity 0.16s ease; } #menu-scene, .title-menu .card { transition: none; } .leaving #menu-scene { transform: translate(-50%, -82%); } }

@@ -635,7 +635,7 @@ export function createRenderer(canvas, opts = {}) {
   const bufSize = Object.freeze({ width: BW, height: BH, depth: D, viewWidth: W, viewHeight: H, pad: PAD });
   const fl = (/** @type {number} */ n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
   /** `#define`s every shader of this renderer gets (gl.js setShaderDefines): the depth model and the view size */
-  const shaderDefines = `${D.glsl}#define VIEW_W ${fl(W)}\n#define VIEW_H ${fl(H)}\n#define VIEW_HALF vec2(${fl(W / 2)}, ${fl(H / 2)})\n`;
+  const shaderDefines = `${D.glsl}#define VIEW_W ${fl(W)}\n#define VIEW_H ${fl(H)}\n#define VIEW_HALF vec2(${fl(W / 2)}, ${fl(H / 2)})\n${opts.defines ?? ''}`;   // opts.defines: khmer-typing, leaves out shader parts a game never uses
   const lb = opts.letterbox ?? [0.027, 0.031, 0.039];
   const letterbox = new Float32Array([lb[0], lb[1], lb[2], 1]);
   const autoResize = opts.autoResize !== false;

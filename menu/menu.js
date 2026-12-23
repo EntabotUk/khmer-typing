@@ -80,6 +80,13 @@
     document.addEventListener('fullscreenchange', showSettings);
 
     // ---- into a lesson: he walks towards the temple, the screen goes dark, the lesson's name shows, the scene opens ---
+    /** when the curtain may open: the lesson's scene is drawn (or there is none to wait for), but never later than 30 s */
+    async function opened(least) {
+        const stage = document.querySelector('.adventure-stage'), frame = () => new Promise((ok) => setTimeout(ok, 16));
+        const ready = () => !stage.classList.contains('pixel-loading') && (!window.pixelStage || window.pixelStage.settled());
+        while (performance.now() < least + 30000 && (performance.now() < least || !ready())) await frame();
+        await frame(); await frame(); await frame();   // on the canvas by now
+    }
     function start(i) {
         if (leaving || !window.gameInstance) return;
         leaving = started = true; finished = null; select.value = LESSONS[i].key;
@@ -88,7 +95,8 @@
         menu.classList.add('leaving'); curtain.classList.add('on'); scene.leave();
         setTimeout(() => {
             startBtn.click(); document.activeElement?.blur();   // the game takes over from here
-            setTimeout(() => { curtain.classList.remove('on'); menu.classList.remove('leaving'); leaving = false; }, quick ? 300 : 750);
+            const least = performance.now() + (quick ? 300 : 750), slow = setTimeout(() => curtain.classList.add('slow'), 900);
+            opened(least).then(() => { clearTimeout(slow); curtain.classList.remove('on', 'slow'); menu.classList.remove('leaving'); leaving = false; });
         }, quick ? 200 : 700);
     }
     const acts = {
