@@ -93,6 +93,7 @@ Open the game in your browser. There's nothing to install.
 
 - [Claude Code](https://claude.com/claude-code): ជួយសរសេរកូដ គូររូប និងរៀបចំអត្ថបទមេរៀន · helped with the code, art and lesson texts
 - [pixelcore](https://github.com/xikhar/pixelcore) (Shikhar, MIT License): ក្រាហ្វិកភីកសែល · pixel-art graphics
+- [claude-music](https://github.com/AgriciDaniel/claude-music) + [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5): តន្ត្រីផ្ទៃខាងក្រោយ · background music
 - [grill-me, grilling](https://github.com/mattpocock/skills) (Matt Pocock): រៀបចំផែនការ README នេះ · planning this README
 
 ពុម្ពអក្សរ · Fonts: Kantumruy Pro, Moul, Hanuman, Cinzel (Google Fonts)

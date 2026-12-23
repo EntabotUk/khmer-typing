@@ -504,6 +504,7 @@ class TypingAdventureGame {
         this.currentLesson = lessonKey;
         this.dom.launchLevelSelect.value = lessonKey; // "Next Lesson" is worked out from this one
         this.dom.lessonName.innerText = this.dom.launchLevelSelect.selectedOptions[0].text.replace(' / ', ' · ');
+        if (window.gameMusic) gameMusic.update(); // the lesson may have its own track
         this.restartGame(true); // the menu and the Next button have their own sounds
         this.hideMissionIntro();
         if (lessonKey === 'sentences') this.showMissionIntro();

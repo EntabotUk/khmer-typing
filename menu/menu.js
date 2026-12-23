@@ -71,6 +71,7 @@
 
     // ---- settings: the same switches as in the pause menu ------------------------------------------------------------
     const switches = {
+        music: { on: () => gameMusic.on, set: (v) => gameMusic.set(v) },
         sound: { on: () => $('pause-toggle-sound').checked, set: (v) => gameInstance.setSoundEnabled(v) },
         keyboard: { on: () => $('pause-toggle-keyboard').checked, set: (v) => gameInstance.setKeyboardVisibility(v) },
         zwsp: { on: () => $('pause-toggle-zwsp').checked, set: (v) => gameInstance.setZwsp(v) },
