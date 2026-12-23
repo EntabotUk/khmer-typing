@@ -59,17 +59,9 @@
 
         <!-- Mode & Level Selection Panel -->
         <div class="control-panel">
-            <div class="level-selector">
-                <label for="level-select">មេរៀន / Lesson:</label>
-                <select id="level-select">
-                    <option value="consonants" selected>ព្យញ្ជនៈគ្រឹះ / Basic Consonants (ក - អ)</option>
-                    <option value="vowels">ស្រៈនិស្ស័យ / Dependent Vowels (ា - ៅ)</option>
-                    <option value="independent_vowels">ស្រៈពេញតួ / Independent Vowels (ឥ - ឲ)</option>
-                    <option value="subscripts">ជើងព្យញ្ជនៈ / Consonant Subscripts (ខ្មែរ, ភ្នំពេញ)</option>
-                    <option value="words">ពាក្យទូទៅ / Common Words</option>
-                    <option value="sentences">កថាខណ្ឌ / Paragraphs</option>
-                    <option value="endless">ផ្សងព្រេងគ្មានទីបញ្ចប់ / Endless Adventure</option>
-                </select>
+            <div class="lesson-now">
+                <button id="btn-menu" class="panel-btn">☰ ម៉ឺនុយ · Menu</button>
+                <span id="lesson-name"></span>
             </div>
             <!-- <div class="level-selector">
                 <label for="layout-select">ប្លង់ក្តារចុច / Layout:</label>
@@ -537,19 +529,6 @@
                             <div id="modal-time-elapsed">00:00</div>
                         </div>
                     </div>
-
-                    <div class="setting-row" style="margin-top: 20px;">
-                        <span class="setting-label">មេរៀនបន្ទាប់ / Select Next Lesson</span>
-                        <select class="pause-select" id="complete-level-select">
-                            <option value="consonants">ព្យញ្ជនៈគ្រឹះ / Basic Consonants (ក - អ)</option>
-                            <option value="vowels">ស្រៈនិស្ស័យ / Dependent Vowels (ា - ៅ)</option>
-                            <option value="independent_vowels">ស្រៈពេញតួ / Independent Vowels (ឥ - ឲ)</option>
-                            <option value="subscripts">ជើងព្យញ្ជនៈ / Consonant Subscripts (ខ្មែរ, ភ្នំពេញ)</option>
-                            <option value="words">ពាក្យទូទៅ / Common Words</option>
-                            <option value="sentences">កថាខណ្ឌ / Paragraphs</option>
-                            <option value="endless">ផ្សងព្រេងគ្មានទីបញ្ចប់ / Endless Adventure</option>
-                        </select>
-                    </div>
                 </div>
                 
                 <div class="pause-buttons wide">
@@ -619,18 +598,6 @@
                             <input type="checkbox" id="pause-toggle-zwsp" checked>
                             <span class="slider"></span>
                         </label>
-                    </div>
-                    <div class="setting-row">
-                        <span class="setting-label">មេរៀន / Lesson Select</span>
-                        <select class="pause-select" id="pause-level-select">
-                            <option value="consonants" selected>ព្យញ្ជនៈគ្រឹះ / Basic Consonants (ក - អ)</option>
-                            <option value="vowels">ស្រៈនិស្ស័យ / Dependent Vowels (ា - ៅ)</option>
-                            <option value="independent_vowels">ស្រៈពេញតួ / Independent Vowels (ឥ - ឲ)</option>
-                            <option value="subscripts">ជើងព្យញ្ជនៈ / Consonant Subscripts (ខ្មែរ, ភ្នំពេញ)</option>
-                            <option value="words">ពាក្យទូទៅ / Common Words</option>
-                            <option value="sentences">កថាខណ្ឌ / Paragraphs</option>
-                            <option value="endless">ផ្សងព្រេងគ្មានទីបញ្ចប់ / Endless Adventure</option>
-                        </select>
                     </div>
                 </div>
                 <div class="pause-buttons">

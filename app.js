@@ -202,7 +202,8 @@ class TypingAdventureGame {
             errors: document.querySelector('#stat-errors .stat-value'),
             progressBarText: document.querySelector('.progress-text'),
             progressBarFill: document.querySelector('.progress-bar-fill'),
-            levelSelect: document.getElementById('level-select'),
+            btnMenu: document.getElementById('btn-menu'),
+            lessonName: document.getElementById('lesson-name'),
             layoutSelect: document.getElementById('layout-select'),
             btnRestart: document.getElementById('btn-restart'),
             btnSound: document.getElementById('btn-sound'),
@@ -218,7 +219,6 @@ class TypingAdventureGame {
             pauseOverlay: document.getElementById('pause-overlay'),
             pauseToggleKeyboard: document.getElementById('pause-toggle-keyboard'),
             pauseToggleSound: document.getElementById('pause-toggle-sound'),
-            pauseLevelSelect: document.getElementById('pause-level-select'),
             pauseBtnResume: document.getElementById('pause-btn-resume'),
             pauseBtnRestart: document.getElementById('pause-btn-restart'),
             launchOverlay: document.getElementById('launch-menu-overlay'),
@@ -229,7 +229,6 @@ class TypingAdventureGame {
             completeWpm: document.getElementById('complete-wpm'),
             completeErrors: document.getElementById('complete-errors'),
             completeAccuracy: document.getElementById('complete-accuracy'),
-            completeLevelSelect: document.getElementById('complete-level-select'),
             btnRestartLesson: document.getElementById('btn-restart-lesson'),
             btnNextLesson: document.getElementById('btn-next-lesson'),
             missionIntro: document.getElementById('mission-intro-overlay'),
@@ -238,7 +237,7 @@ class TypingAdventureGame {
         };
 
         // Bind events
-        this.dom.levelSelect.addEventListener('change', (e) => this.changeLesson(e.target.value));
+        this.dom.btnMenu.addEventListener('click', () => { this.dom.btnMenu.blur(); this.pauseGame(); }); // lessons are changed in the main menu only
         if (this.dom.layoutSelect) {
             this.dom.layoutSelect.addEventListener('change', async (e) => {
                 currentLayoutMode = e.target.value;
@@ -260,10 +259,6 @@ class TypingAdventureGame {
         }));
         this.loadZwspSetting();
         this.dom.pauseToggleSound.addEventListener('change', (e) => this.setSoundEnabled(e.target.checked));
-        this.dom.pauseLevelSelect.addEventListener('change', (e) => {
-            this.changeLesson(e.target.value);
-            this.resumeGame();
-        });
         this.dom.pauseBtnResume.addEventListener('click', () => this.resumeGame());
         this.dom.pauseBtnRestart.addEventListener('click', () => {
             this.restartGame();
@@ -302,9 +297,6 @@ class TypingAdventureGame {
             this.dom.launchOverlay.classList.add('hide');
             const selectedLesson = this.dom.launchLevelSelect.value;
 
-            // Sync all dropdowns and init level
-            this.dom.levelSelect.value = selectedLesson;
-            this.dom.pauseLevelSelect.value = selectedLesson;
             this.changeLesson(selectedLesson);
 
             this.isPaused = false;
@@ -327,23 +319,7 @@ class TypingAdventureGame {
                 select.selectedIndex = 0; // Wrap around to start if it's the last lesson
             }
             const nextLesson = select.value;
-            this.dom.levelSelect.value = nextLesson;
-            this.dom.pauseLevelSelect.value = nextLesson;
-            this.dom.completeLevelSelect.value = nextLesson;
             this.changeLesson(nextLesson);
-            this.resumeGame();
-        });
-
-        // Change lesson from the complete menu dropdown
-        this.dom.completeLevelSelect.addEventListener('change', (e) => {
-            const selectedLesson = e.target.value;
-            this.dom.levelSelect.value = selectedLesson;
-            this.dom.pauseLevelSelect.value = selectedLesson;
-            this.dom.launchLevelSelect.value = selectedLesson;
-            this.changeLesson(selectedLesson);
-
-            this.dom.levelCompleteOverlay.classList.add('hide');
-            this.isPaused = false;
             this.resumeGame();
         });
     }
@@ -513,9 +489,8 @@ class TypingAdventureGame {
 
     changeLesson(lessonKey) {
         this.currentLesson = lessonKey;
-        this.dom.levelSelect.value = lessonKey;
-        this.dom.pauseLevelSelect.value = lessonKey;
         this.dom.launchLevelSelect.value = lessonKey; // "Next Lesson" is worked out from this one
+        this.dom.lessonName.innerText = this.dom.launchLevelSelect.selectedOptions[0].text.replace(' / ', ' · ');
         this.restartGame();
         this.hideMissionIntro();
         if (lessonKey === 'sentences') this.showMissionIntro();
@@ -1968,11 +1943,6 @@ class TypingAdventureGame {
         this.dom.completeAccuracy.innerText = this.dom.accuracy.innerText;
         document.getElementById('modal-time-elapsed').innerText = this.dom.time.innerText;
 
-        // Sync next lesson dropdown
-        const select = this.dom.launchLevelSelect;
-        let nextIndex = select.selectedIndex + 1;
-        if (nextIndex >= select.options.length) nextIndex = 0;
-        this.dom.completeLevelSelect.selectedIndex = nextIndex;
         window.dispatchEvent(new CustomEvent('lesson-complete', { detail: this.currentLesson })); // the menu recommends the next one
 
         this.dom.levelCompleteOverlay.classList.remove('hide');
