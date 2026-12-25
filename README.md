@@ -74,6 +74,7 @@ The Mac layout will be released later.
 
 Found a mistake, or have an idea? Send me a message.
 
+- Google Form: [ប្រអប់មតិយោបល់ · Suggestion box](https://forms.gle/mW4w459smQrcHR5d8)
 - Facebook: [EntabotUk](https://www.facebook.com/EntabotUk)
 - Email: [Bort.anovia56@gmail.com](mailto:Bort.anovia56@gmail.com)
 
