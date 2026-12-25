@@ -6,10 +6,10 @@
     const FULL = 0.32, LOW = 0.12, EDGE = 0.5, KEY = 'khmer-typing.music';
     const $ = (id) => document.getElementById(id), hidden = (id) => $(id).classList.contains('hide');
     const loaded = {};
-    let ctx = null, now = null, enabled = true;
-    try { enabled = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* no storage: on */ }
+    let ctx = null, now = null, volume = loadVolume(KEY), trying = 0;
 
-    const level = () => (hidden('launch-menu-overlay') && !(hidden('pause-overlay') && hidden('level-complete-overlay')) ? LOW : FULL);   // softer behind the pause and results screens
+    // softer behind the pause and results screens, except for a moment while the volume is being set there
+    const level = () => loudness(volume) * (!trying && hidden('launch-menu-overlay') && !(hidden('pause-overlay') && hidden('level-complete-overlay')) ? LOW : FULL);
     const wanted = () => FILES[hidden('launch-menu-overlay') ? gameInstance.currentLesson : 'menu'];
     const fade = (g, to, secs) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, t, secs / 3); };
     const load = (name) => loaded[name] || (loaded[name] = fetch(`assets/music/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch((e) => { delete loaded[name]; throw e; }));
@@ -19,12 +19,12 @@
         const old = now; now = null;
         if (old.src) { fade(old.gain, 0, secs); old.src.stop(ctx.currentTime + secs * 2); }
     }
-    /** plays what the screen asks for; called whenever a screen, the lesson or the switch changes */
+    /** plays what the screen asks for; called whenever a screen, the lesson or the volume changes */
     function update() {
         if (!ctx || !window.gameInstance) return;
-        if (!enabled || document.hidden) { stop(0.3); return; }
+        if (!volume || document.hidden) { stop(0.3); return; }
         const name = wanted();
-        if (now && now.name === name) { if (now.src) fade(now.gain, level(), 0.6); return; }
+        if (now && now.name === name) { if (now.src) fade(now.gain, level(), trying ? 0.1 : 0.6); return; }
         stop(1);
         const mine = now = { name };
         load(name).then((buffer) => {
@@ -45,13 +45,14 @@
     ['launch-menu-overlay', 'pause-overlay', 'level-complete-overlay'].forEach((id) => new MutationObserver(update).observe($(id), { attributes: true, attributeFilter: ['class'] }));
     document.addEventListener('visibilitychange', update);
 
-    const box = $('pause-toggle-music');
-    function set(on) {
-        enabled = on; box.checked = on;
-        try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* until the page closes */ }
+    const slider = $('pause-volume-music');
+    function setVolume(v) {
+        volume = v;
+        saveVolume(KEY, v); showVolume(slider.id, v);
+        clearTimeout(trying); trying = setTimeout(() => { trying = 0; update(); }, 1500);
         update();
     }
-    box.checked = enabled;
-    box.addEventListener('change', () => { set(box.checked); synth.sfx(box.checked ? 'on' : 'off'); });
-    window.gameMusic = { set, update, get on() { return enabled; }, get playing() { return now && now.src ? now.name : null; }, get level() { return now && now.gain ? now.gain.gain.value : 0; } };
+    showVolume(slider.id, volume);
+    slider.addEventListener('input', () => setVolume(+slider.value));
+    window.gameMusic = { setVolume, update, get volume() { return volume; }, get playing() { return now && now.src ? now.name : null; }, get level() { return now && now.gain ? now.gain.gain.value : 0; } };
 })();

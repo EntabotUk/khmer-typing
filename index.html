@@ -479,8 +479,8 @@
             <section class="menu-page" data-page="settings">
                 <h2 class="menu-head"><div class="gold">ការកំណត់</div><span>SETTINGS</span></h2>
                 <div class="menu-list settings">
-                    <button type="button" data-do="switch" data-switch="music"><b>តន្ត្រី</b><span>Music</span><i class="state"></i></button>
-                    <button type="button" data-do="switch" data-switch="sound"><b>សំឡេង</b><span>Sound effects</span><i class="state"></i></button>
+                    <button type="button" data-do="mute" data-volume="music"><b>តន្ត្រី</b><span>Music</span><i class="level"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></i><em class="percent"></em></button>
+                    <button type="button" data-do="mute" data-volume="sound"><b>សំឡេង</b><span>Sound effects</span><i class="level"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></i><em class="percent"></em></button>
                     <button type="button" data-do="switch" data-switch="keyboard"><b>ក្តារចុចនិម្មិត</b><span>On-screen keyboard</span><i class="state"></i></button>
                     <button type="button" data-do="switch" data-switch="zwsp"><b>ចន្លោះ&#8203;មើល&#8203;មិន&#8203;ឃើញ</b><span>Zero-width spaces</span><i class="state"></i></button>
                     <button type="button" data-do="switch" data-switch="fullscreen"><b>ពេញអេក្រង់</b><span>Full screen</span><i class="state"></i></button>
@@ -597,17 +597,11 @@
                     </div>
                     <div class="setting-row">
                         <span class="setting-label">តន្ត្រី / Music</span>
-                        <label class="switch">
-                            <input type="checkbox" id="pause-toggle-music" checked>
-                            <span class="slider"></span>
-                        </label>
+                        <span class="volume"><input type="range" id="pause-volume-music" min="0" max="10" step="1" value="10" aria-label="Music volume"><output>100%</output></span>
                     </div>
                     <div class="setting-row">
                         <span class="setting-label">សំឡេង / Sound Effects</span>
-                        <label class="switch">
-                            <input type="checkbox" id="pause-toggle-sound" checked>
-                            <span class="slider"></span>
-                        </label>
+                        <span class="volume"><input type="range" id="pause-volume-sound" min="0" max="10" step="1" value="10" aria-label="Sound effects volume"><output>100%</output></span>
                     </div>
                     <div class="setting-row">
                         <span class="setting-label">ចន្លោះមើលមិនឃើញ / Zero-width Spaces</span>

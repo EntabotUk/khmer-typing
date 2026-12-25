@@ -68,19 +68,48 @@ async function loadLessons() {
 
 
 // --- Synthesized Audio (Web Audio API) ---
+// Volumes go from 0 (off) to 10, and the browser remembers them. Before the sliders there was only 'on' or 'off'.
+function loadVolume(key) {
+    let saved = null;
+    try { saved = localStorage.getItem(key); } catch (e) { /* no storage: full */ }
+    return saved === 'off' ? 0 : /^\d+$/.test(saved || '') ? Math.min(10, +saved) : 10;
+}
+function saveVolume(key, volume) {
+    try { localStorage.setItem(key, volume); } catch (e) { /* until the page closes */ }
+}
+const loudness = (volume) => (volume / 10) ** 2; // the ear hears equal steps this way
+/** sets one of the sliders on the pause screen */
+function showVolume(id, volume) {
+    const slider = document.getElementById(id);
+    slider.value = volume;
+    slider.style.setProperty('--fill', `${volume * 10}%`);
+    slider.nextElementSibling.textContent = `${volume * 10}%`;
+}
+
 class AudioSynth {
     constructor() {
         this.ctx = null;
         this.enabled = true;
+        this.volume = 10;
 
         // Preload physical assets
         this.correctPopSound = new Audio('assets/sounds/correct_pop.mp3');
         this.vineBoomSound = new Audio('assets/sounds/vine_boom.mp3');
     }
 
+    setVolume(volume) {
+        this.volume = volume;
+        this.enabled = volume > 0;
+        this.correctPopSound.volume = this.vineBoomSound.volume = loudness(volume);
+        if (this.master) this.master.gain.value = loudness(volume);
+    }
+
     init() {
         if (!this.ctx) {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.master = this.ctx.createGain(); // the volume of every made sound
+            this.master.gain.value = loudness(this.volume);
+            this.master.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') {
             this.ctx.resume();
@@ -95,7 +124,7 @@ class AudioSynth {
         const play = () => {
             if (!this.out) {
                 this.out = this.ctx.createDynamicsCompressor(); // many at once stay clean
-                this.out.connect(this.ctx.destination);
+                this.out.connect(this.master);
             }
             window.SOUND_EFFECTS.play(name, this.ctx, this.out, this.ctx.currentTime + 0.005);
         };
@@ -125,7 +154,7 @@ class AudioSynth {
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(this.master);
 
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, time);
@@ -151,7 +180,7 @@ class AudioSynth {
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(this.master);
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, start);
             gain.gain.setValueAtTime(0.1, start);
@@ -232,7 +261,7 @@ class TypingAdventureGame {
             // Pause overlay elements
             pauseOverlay: document.getElementById('pause-overlay'),
             pauseToggleKeyboard: document.getElementById('pause-toggle-keyboard'),
-            pauseToggleSound: document.getElementById('pause-toggle-sound'),
+            pauseVolumeSound: document.getElementById('pause-volume-sound'),
             pauseBtnResume: document.getElementById('pause-btn-resume'),
             pauseBtnRestart: document.getElementById('pause-btn-restart'),
             launchOverlay: document.getElementById('launch-menu-overlay'),
@@ -270,7 +299,9 @@ class TypingAdventureGame {
             box.blur(); // the next key must reach the game
         }));
         this.loadZwspSetting();
-        this.dom.pauseToggleSound.addEventListener('change', (e) => { this.setSoundEnabled(e.target.checked); synth.sfx('on'); });
+        this.dom.pauseVolumeSound.addEventListener('input', (e) => { this.setSoundVolume(+e.target.value); synth.sfx('on'); });
+        this.setSoundVolume(loadVolume('khmer-typing.sound'));
+        document.querySelectorAll('.volume input').forEach(el => el.addEventListener('pointerup', () => setTimeout(() => el.blur())));
         this.dom.pauseBtnResume.addEventListener('click', () => { synth.sfx('resume'); this.resumeGame(); });
         this.dom.pauseBtnRestart.addEventListener('click', () => {
             this.restartGame();
@@ -278,7 +309,7 @@ class TypingAdventureGame {
         });
 
         // Give the keyboard back to the game after a menu or button is used
-        document.querySelectorAll('select, button, input').forEach(el => {
+        document.querySelectorAll('select, button, input:not([type=range])').forEach(el => {
             el.addEventListener(el.tagName === 'BUTTON' ? 'click' : 'change', () => el.blur());
         });
 
@@ -582,14 +613,10 @@ class TypingAdventureGame {
         }
     }
 
-    setSoundEnabled(enabled) {
-        synth.enabled = enabled;
-        if (enabled) {
-            this.dom.pauseToggleSound.checked = true;
-            synth.init();
-        } else {
-            this.dom.pauseToggleSound.checked = false;
-        }
+    setSoundVolume(volume) {
+        synth.setVolume(volume);
+        saveVolume('khmer-typing.sound', volume);
+        showVolume('pause-volume-sound', volume);
     }
 
     setKeyboardVisibility(visible) {
@@ -1520,7 +1547,10 @@ class TypingAdventureGame {
     handleKeyDown(e) {
         if (e.repeat) return; // Prevent held-down key repeats
         // Ignore inputs to selectors
-        if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+        if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') {
+            if (e.key !== 'Escape') return;
+            e.target.blur(); // Esc leaves the pause screen from a slider too
+        }
 
         // Diagnostic Console Tracker
         const activeObstacle = this.activeObstacles ? this.activeObstacles[this.typedIndex] : null;

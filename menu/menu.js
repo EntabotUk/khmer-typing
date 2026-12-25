@@ -71,13 +71,34 @@
 
     // ---- settings: the same switches as in the pause menu ------------------------------------------------------------
     const switches = {
-        music: { on: () => gameMusic.on, set: (v) => gameMusic.set(v) },
-        sound: { on: () => $('pause-toggle-sound').checked, set: (v) => gameInstance.setSoundEnabled(v) },
         keyboard: { on: () => $('pause-toggle-keyboard').checked, set: (v) => gameInstance.setKeyboardVisibility(v) },
         zwsp: { on: () => $('pause-toggle-zwsp').checked, set: (v) => gameInstance.setZwsp(v) },
         fullscreen: { on: () => !!document.fullscreenElement, set: (v) => (v ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {}) },
     };
+    // volumes, 0 to 10: ← and → or a click on the bars set one, a click on the name turns it off and on again
+    const volumes = {
+        music: { get: () => gameMusic.volume, set: (v) => gameMusic.setVolume(v) },
+        sound: { get: () => synth.volume, set: (v) => gameInstance.setSoundVolume(v) },
+    };
+    const before = {};
+    function setVolume(name, v) {
+        const now = volumes[name].get(); v = Math.max(0, Math.min(10, v));
+        if (v === now) return;
+        if (!v) before[name] = now;
+        volumes[name].set(v); synth.sfx(v ? 'on' : 'off'); showSettings();
+    }
+    menu.querySelectorAll('.level').forEach((bars) => {
+        const at = (e) => { const r = bars.getBoundingClientRect(); setVolume(bars.closest('[data-volume]').dataset.volume, Math.ceil((e.clientX - r.left) / r.width * 10 - 0.2)); };
+        bars.addEventListener('pointerdown', (e) => { if (e.button) return; bars.setPointerCapture(e.pointerId); at(e); });
+        bars.addEventListener('pointermove', (e) => { if (bars.hasPointerCapture(e.pointerId)) at(e); });
+        bars.addEventListener('click', (e) => e.stopPropagation());   // not a click on the name
+    });
     function showSettings() {
+        menu.querySelectorAll('[data-volume]').forEach((el) => {
+            const v = volumes[el.dataset.volume].get();
+            el.querySelectorAll('s').forEach((bar, i) => bar.classList.toggle('full', i < v));
+            el.querySelector('.percent').textContent = `${v * 10}%`;
+        });
         menu.querySelectorAll('[data-switch]').forEach((el) => { const on = switches[el.dataset.switch].on(); el.classList.toggle('yes', on); el.setAttribute('aria-pressed', on); });
     }
     document.addEventListener('fullscreenchange', showSettings);
@@ -106,6 +127,7 @@
     const acts = {
         start: () => { synth.sfx('pick'); go('lessons'); }, endless: () => start(LESSONS.length - 1), settings: () => { synth.sfx('pick'); go('settings'); }, back: () => { synth.sfx('back'); go('main'); },
         switch: (el) => { const s = switches[el.dataset.switch], v = !s.on(); if (!v) synth.sfx('off'); s.set(v); if (v) synth.sfx('on'); showSettings(); },
+        mute: (el) => { const n = el.dataset.volume; setVolume(n, volumes[n].get() ? 0 : before[n] || 10); },
         play: () => start(picked.lessons),
         suggest: () => { synth.sfx('pick'); go('suggest'); },
         link: (el) => { synth.sfx('pick'); window.open(el.dataset.url, '_blank', 'noopener'); },   // in a new tab, so the game stays open
@@ -130,7 +152,9 @@
         e.stopImmediatePropagation();
         if (leaving) { e.preventDefault(); return; }
         const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key] || (e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0);
-        if (step) pick(picked[page] + step);
+        const volume = /^Arrow(Left|Right)$/.test(e.key) && items(page)[picked[page]].dataset.volume;
+        if (volume) setVolume(volume, volumes[volume].get() + step);
+        else if (step) pick(picked[page] + step);
         else if (e.repeat) { /* a held key must not start a lesson twice */ }
         else if (e.key === 'Enter' || e.code === 'Space') { if (page === 'lessons') start(picked.lessons); else { const el = items(page)[picked[page]]; acts[el.dataset.do](el); } }
         else if (e.key === 'Escape' || e.key === 'Backspace') { if (page !== 'main') acts.back(); }
