@@ -16,7 +16,7 @@
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const lessonNow = () => Math.max(0, LESSONS.findIndex((l) => l.key === select.value));
     let page = 'main', leaving = false;
-    const picked = { main: 0, lessons: 0, settings: 0 };
+    const picked = { main: 0, lessons: 0, settings: 0, suggest: 0 };
 
     // ---- the lesson cards -------------------------------------------------------------------------------------------
     const row = $('menu-cards');
@@ -107,7 +107,8 @@
         start: () => { synth.sfx('pick'); go('lessons'); }, endless: () => start(LESSONS.length - 1), settings: () => { synth.sfx('pick'); go('settings'); }, back: () => { synth.sfx('back'); go('main'); },
         switch: (el) => { const s = switches[el.dataset.switch], v = !s.on(); if (!v) synth.sfx('off'); s.set(v); if (v) synth.sfx('on'); showSettings(); },
         play: () => start(picked.lessons),
-        suggest: () => { synth.sfx('pick'); window.open('https://www.facebook.com/EntabotUk', '_blank', 'noopener'); },   // where players send ideas
+        suggest: () => { synth.sfx('pick'); go('suggest'); },
+        link: (el) => { synth.sfx('pick'); window.open(el.dataset.url, '_blank', 'noopener'); },   // in a new tab, so the game stays open
     };
     function open() {   // from the pause and results screens
         ['pause-overlay', 'level-complete-overlay'].forEach((id) => $(id).classList.add('hide'));
